@@ -317,6 +317,7 @@ M.startScreenHTML = function () {
       <button class="btn ghost" data-action="rules">${M.L.startRules}</button>
     </div>
     <p class="start-foot">${M.L.startFoot}</p>
+    <p class="start-credit">${M.L.startCredit}</p>
   </div>`;
 };
 
