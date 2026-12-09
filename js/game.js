@@ -581,6 +581,7 @@ M.rulesModalHTML = function () {
         <p class="rules-note">${M.L.rulesNote}</p>
       </details>
       <button class="btn ghost rules-close" data-action="close-rules">${M.L.gotIt}</button>
+      <p class="rules-credit">${M.L.startCredit}</p>
       <p class="scroll-cue" aria-hidden="true"><span>↓</span></p>
     </div>
   </div>`;
