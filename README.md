@@ -7,10 +7,13 @@ Play online: <https://gstavrooo.github.io/mimo-isle/>
 
 ## Play
 
-Open `index.html` in any modern browser, hosted (GitHub Pages) or through a
-local server – no build step. Browsers block local `js/` and `css/` files when
-the page is opened directly from disk, so for local use run
-`python3 -m http.server` in this folder and visit `http://localhost:8000/`.
+Open `index.html` in a modern browser – double-click it from disk, serve the
+folder, or use GitHub Pages; there is no build step. The scripts are classic
+scripts, so mainstream desktop browsers load the local `js/` and `css/` files
+from `file://` (tested with Chromium). Some browsers, especially on mobile,
+block local files anyway; the game then shows a "Game files could not load"
+screen. In that case run `python3 -m http.server` in this folder and open
+`http://localhost:8000/`.
 
 - 2 players · ages 4+ · about 10 minutes
 - **Play vs Mimo Bot** – against the computer
@@ -20,8 +23,9 @@ the page is opened directly from disk, so for local use run
   language) and toggle sound next to it; the choice is remembered on your device.
 - Open the picture-first rules with 📖 and close them with **Got it!** or
   **Esc**. The bot pauses while the rules are open.
-- In 2-player mode the younger player is asked to start; the same question
-  settles a tie at the end (official rule).
+- In 2-player mode the younger player starts. If the final star count is tied,
+  the game asks **who is younger** – the younger player wins (official rule).
+  Against the bot, the bot loses ties.
 
 ## Features
 
@@ -43,7 +47,7 @@ the page is opened directly from disk, so for local use run
 - Sound effects (toggle on/off), with the setting remembered
 - Larger text (16px minimum instructional text on mobile, 18px on desktop),
   higher contrast and tap targets aimed at pre-readers; keyboard focus is
-  visible and dialogs keep focus inside them
+  visible, and dialogs move focus inside and keep Tab within them
 
 ## How to play
 
@@ -54,8 +58,10 @@ the page is opened directly from disk, so for local use run
    that family (ties win nothing). Legendary Mimos count as 2.
 4. **Beware the spider** – when the game ends, the player with the most spiders
    must give back one trophy.
-5. **Count your stars** – the game ends when one draw pile is empty. Each
-   trophy is worth its family's stars; the most stars wins.
+5. **Count your stars** – the game ends after the last card of either draw
+   pile has been played (the player who drew it still picks a side first).
+   Each trophy is worth its family's stars; the most stars wins. If the stars
+   are equal, the younger player wins – against the bot, the bot loses ties.
 
 | Family | Icon | Stars |
 | ------ | ---- | ----- |
@@ -81,6 +87,8 @@ mimo-isle/
 ├── js/game.js          # state, rendering, rules and events
 ├── assets/favicon.svg
 ├── tests/               # node --test suite (game rules, branding)
+├── LICENSE              # GPL-3.0 full text (code)
+├── LICENSES.md          # license split for code, art and text
 ├── package.json
 └── README.md
 ```
@@ -88,7 +96,8 @@ mimo-isle/
 Run the test suite with `node --test tests/*.test.js` (or `npm test`).
 
 The scripts are plain classic scripts (no modules or build step), so the game
-works both from `file://` and when hosted as a static site.
+runs both from `file://` and when hosted as a static site – see Play for the
+browsers that block local files.
 
 ## Publish to GitHub Pages
 
@@ -103,9 +112,9 @@ works in a project subfolder.
 ## Tech notes
 
 - Plain HTML, CSS and JavaScript; all artwork is inline SVG generated in `js/art.js`
-- No external libraries, fonts or network requests
+- No external libraries or fonts; the game makes no external network requests
 - Sound is generated with the Web Audio API
-- No tracking, no ads, works fully offline
+- No tracking, no ads; works offline once the files are available
 
 ## Credits
 
@@ -116,7 +125,9 @@ works in a project subfolder.
 
 ## License
 
-- **Code** (`js/`, `tools/`, `tests/`, markup and styles): GPL-3.0-or-later
-- **Artwork and game text** (SVG art, card and UI text): CC BY-SA 4.0
-
-See [`LICENSES.md`](LICENSES.md) for details.
+- **Code** – the JavaScript logic in `js/`, `tests/`, `index.html` and
+  `css/styles.css`: GPL-3.0-or-later. Full text: [`LICENSE`](LICENSE).
+- **Artwork and game text** – `assets/favicon.svg`, the SVG art generated in
+  `js/art.js`, and the UI/rules text and translations in `js/data.js`:
+  CC BY-SA 4.0. Details: [`LICENSES.md`](LICENSES.md) · deed:
+  <https://creativecommons.org/licenses/by-sa/4.0/>.
