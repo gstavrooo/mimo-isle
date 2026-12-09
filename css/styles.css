@@ -54,23 +54,16 @@ p { margin: 0; }
 .hero-mimo:nth-child(1), .hero-mimo:nth-child(2) { animation-delay: .4s; }
 .hero-mimo:nth-child(3) { animation-delay: .2s; }
 .hero-mimo:nth-child(4), .hero-mimo:nth-child(5) { animation-delay: .8s; }
-/* Sandy island under the bouncing Mimos: a mound behind them and a lip in front. */
+/* Sandy island under the bouncing Mimos: one wide sand mound. */
 .start-hero::before {
-  content: ''; position: absolute; left: 50%; bottom: -8px; z-index: 0;
-  width: min(100%, 350px); height: 44px; transform: translateX(-50%);
+  content: ''; position: absolute; left: 50%; bottom: -16px; z-index: 0;
+  width: min(112%, 410px); height: 54px; transform: translateX(-50%);
   border-radius: 50%;
   background:
-    radial-gradient(circle at 30% 58%, #FFF6D8 0 2.5px, transparent 3px),
-    radial-gradient(circle at 68% 44%, #FFB4C8 0 2.5px, transparent 3px),
+    radial-gradient(circle at 30% 60%, #FFF6D8 0 2.5px, transparent 3px),
+    radial-gradient(circle at 68% 46%, #FFB4C8 0 2.5px, transparent 3px),
     radial-gradient(120% 110% at 50% 0%, #FFF0B8 0%, #F7D584 48%, #E9B95F 100%);
   box-shadow: 0 10px 22px rgba(11,100,110,.3), inset 0 2px 0 rgba(255,255,255,.6);
-}
-.start-hero::after {
-  content: ''; position: absolute; left: 50%; bottom: -5px; z-index: 2;
-  width: min(104%, 370px); height: 16px; transform: translateX(-50%);
-  border-radius: 50%;
-  background: linear-gradient(180deg, #FBE29B 0%, #E2AE4E 100%);
-  box-shadow: 0 3px 0 rgba(180,130,50,.25);
 }
 .start-title {
   font-size: clamp(2.6rem, 9vw, 4.8rem); color: #fff; letter-spacing: 1px; font-weight: 900;
