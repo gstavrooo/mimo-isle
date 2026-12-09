@@ -8,7 +8,6 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const SHIPPED = [
   'index.html',
-  'standalone.html',
   'css/styles.css',
   'js/data.js',
   'js/art.js',

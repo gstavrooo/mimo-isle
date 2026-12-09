@@ -10,7 +10,7 @@ const M = window.Mimo;
 M.FAMILIES = {
   sun:    { name: 'Sun',    icon: '☀️', c1: '#FFC93C', c2: '#F7971E', soft: '#FFF6DA', star: 4 },
   moon:   { name: 'Moon',   icon: '🌙', c1: '#9D8DF1', c2: '#6C5CE7', soft: '#EFECFF', star: 4 },
-  shell:  { name: 'Shell',  icon: '🐚', c1: '#FF8FC7', c2: '#E84393', soft: '#FFEAF4', star: 2 },
+  shell:  { name: 'Seashell', icon: '🐚', c1: '#FF8FC7', c2: '#E84393', soft: '#FFEAF4', star: 2 },
   leaf:   { name: 'Leaf',   icon: '🍃', c1: '#6BD3A0', c2: '#2E9E6B', soft: '#E7F9EF', star: 2 },
   fossil: { name: 'Fossil', icon: '🦴', c1: '#C9A27E', c2: '#8B5E3C', soft: '#F6EDE3', star: 3 },
 };

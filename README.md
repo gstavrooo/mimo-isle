@@ -1,18 +1,16 @@
 # Mimo Isle 🏝️
 
-A fan-made browser card game for kids (ages 4+), inspired by the card game by
-Florian Sirieix. Entry point: [`index.html`](index.html).
+A fan-made browser card game for kids (ages 4+). This is a fan-made adaptation
+of Mooki Island by Florian Sirieix. Entry point: [`index.html`](index.html).
 
 Play online: <https://gstavrooo.github.io/mimo-isle/>
 
 ## Play
 
-Open `index.html` in any modern browser. From a local server or GitHub Pages it
-uses the structured files with no build step. If you double-click it from disk,
-it automatically redirects to `standalone.html`, because some browsers block
-local `js/` and `css/` files. You can also open `standalone.html` directly, or
-run `python3 -m http.server` in this folder and visit `http://localhost:8000/`
-to use the structured version locally.
+Open `index.html` in any modern browser, hosted (GitHub Pages) or through a
+local server – no build step. Browsers block local `js/` and `css/` files when
+the page is opened directly from disk, so for local use run
+`python3 -m http.server` in this folder and visit `http://localhost:8000/`.
 
 - 2 players · ages 4+ · about 10 minutes
 - **Play vs Mimo Bot** – against the computer
@@ -28,7 +26,7 @@ to use the structured version locally.
 ## Features
 
 - 36 double-sided cards dealt into two draw piles of 18
-- 5 Mimo families – Sun, Moon, Shell, Leaf and Fossil – each with a family trophy
+- 5 Mimo families – Sun, Moon, Seashell, Leaf and Fossil – each with a family trophy
 - **Legendary** Mimos that count as 2
 - A sneaky **spider** that can cost you a trophy
 - Trophy ceremony with star scoring at the end
@@ -64,7 +62,7 @@ to use the structured version locally.
 | Sun    | ☀️   | 4     |
 | Moon   | 🌙   | 4     |
 | Fossil | 🦴   | 3     |
-| Shell  | 🐚   | 2     |
+| Seashell | 🐚 | 2     |
 | Leaf   | 🍃   | 2     |
 
 Family names in the localised versions:
@@ -82,16 +80,12 @@ mimo-isle/
 ├── js/art.js           # inline SVG character/card art and card markup
 ├── js/game.js          # state, rendering, rules and events
 ├── assets/favicon.svg
-├── standalone.html      # generated, fully self-contained fallback
-├── tools/build-standalone.js
-├── tests/               # node --test suite (game rules, build script)
+├── tests/               # node --test suite (game rules, branding)
 ├── package.json
 └── README.md
 ```
 
-After changing CSS or JS, regenerate the fallback with `node tools/build-standalone.js`
-(or `npm run build`). Run the test suite with `node --test tests/*.test.js`
-(or `npm test`).
+Run the test suite with `node --test tests/*.test.js` (or `npm test`).
 
 The scripts are plain classic scripts (no modules or build step), so the game
 works both from `file://` and when hosted as a static site.

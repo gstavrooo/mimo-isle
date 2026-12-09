@@ -1,13 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-/* When opened from disk, some browsers block local js/ and css/ files.
-   Use the generated single-file fallback; hosted sites use the structured files. */
-if (location.protocol === 'file:' && !/standalone\.html$/.test(location.pathname)) {
-  location.replace('standalone.html');
-}
-</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -27,8 +20,7 @@ if (location.protocol === 'file:' && !/standalone\.html$/.test(location.pathname
   <p>If you opened this file directly, your browser is blocking the local
   <code>js/</code> and <code>css/</code> files. Run a local server in this folder:
   <code>python3 -m http.server</code> – then open
-  <code>http://localhost:8000/</code>. You can also open
-  <code>standalone.html</code> or use the GitHub Pages version.</p>
+  <code>http://localhost:8000/</code>. Or use the GitHub Pages version.</p>
 </div></div>
 <script src="js/data.js"></script>
 <script src="js/art.js"></script>

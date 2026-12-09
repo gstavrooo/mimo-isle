@@ -4,7 +4,6 @@
   "private": true,
   "description": "Fan-made browser card game for kids, inspired by the card game by Florian Sirieix",
   "scripts": {
-    "build": "node tools/build-standalone.js",
     "test": "node --test tests/*.test.js"
   }
 }
