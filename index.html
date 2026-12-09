@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+/* When opened from disk, some browsers block local js/ and css/ files.
+   Use the generated single-file fallback; hosted sites use the structured files. */
+if (location.protocol === 'file:' && !/standalone\.html$/.test(location.pathname)) {
+  location.replace('standalone.html');
+}
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<title>Mimo Isle – a card game for little island explorers</title>
+<link rel="stylesheet" href="css/styles.css">
+<style>
+#boot-error { display: none; position: fixed; inset: 0; z-index: 999; place-items: center; padding: 24px;
+  background: #134B4F; color: #fff; font: 700 1rem/1.5 system-ui, sans-serif; text-align: center; }
+#boot-error div { max-width: 520px; background: rgba(255,255,255,.12); padding: 24px; border-radius: 20px; }
+#boot-error code { background: rgba(0,0,0,.25); padding: 2px 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="boot-error"><div>
+  <h1>Game files could not load</h1>
+  <p>If you opened this file directly, your browser is blocking the local
+  <code>js/</code> and <code>css/</code> files. Run a local server in this folder:
+  <code>python3 -m http.server</code> – then open
+  <code>http://localhost:8000/</code>. You can also open
+  <code>standalone.html</code> or use the GitHub Pages version.</p>
+</div></div>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+<script>
+setTimeout(function () {
+  if (!window.__mimoBooted) {
+    document.getElementById('boot-error').style.display = 'grid';
+  }
+}, 1200);
+</script>
+</body>
+</html>
