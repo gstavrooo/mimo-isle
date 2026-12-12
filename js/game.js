@@ -91,12 +91,19 @@ M.savePrefs = function () {
   }
 };
 
-/* One-time onboarding: show the big finger only on the very first game. */
-M.coachSeen = function () {
-  try { return localStorage.getItem('mimo.coachSeen') === '1'; } catch (e) { return true; }
+/* One-time onboarding per mode: show the big finger only on the very first
+   game in each mode (a shared device may have a second child/mode later).
+   The legacy single key counts as seen for both modes (migration). */
+M.coachSeen = function (mode) {
+  const m = mode || M.state.mode;
+  try {
+    return localStorage.getItem('mimo.coachSeen.' + m) === '1' ||
+      localStorage.getItem('mimo.coachSeen') === '1';
+  } catch (e) { return true; }
 };
-M.markCoachSeen = function () {
-  try { localStorage.setItem('mimo.coachSeen', '1'); } catch (e) { /* ignore */ }
+M.markCoachSeen = function (mode) {
+  const m = mode || M.state.mode;
+  try { localStorage.setItem('mimo.coachSeen.' + m, '1'); } catch (e) { /* ignore */ }
 };
 
 M.setLang = function (next) {
@@ -291,8 +298,10 @@ M.playerPanelHTML = function (idx) {
   const p = M.state.players[idx];
   const top = p.collection[p.collection.length - 1];
   const active = M.state.phase !== 'gameover' && M.state.turn === idx;
+  const thinking = p.isAI && M.state.turn === idx &&
+    (M.state.phase === 'choosePile' || M.state.phase === 'chooseSide');
   return `<section class="player-panel ${active ? 'active' : ''}" data-player="${idx}" aria-current="${active ? 'true' : 'false'}">
-    <div class="p-avatar" aria-hidden="true"><span class="p-emoji">${p.avatar}</span></div>
+    <div class="p-avatar" aria-hidden="true"><span class="p-emoji">${p.avatar}</span>${thinking ? '<span class="thinking-bubble" aria-hidden="true">💭</span>' : ''}</div>
     <div class="p-meta">
       <div class="p-name">${M.escapeHtml(p.name)}</div>
     </div>
@@ -337,6 +346,7 @@ M.gameScreenHTML = function () {
   return `<div class="screen game-screen ${M.state.coach ? 'onboard' : ''}">
     <header class="topbar">
       <div class="logo">${M.L.logo}</div>
+      <div class="shelf-mini" aria-hidden="true">${M.familiesByValue().map(k => `<span class="mini-trophy">${M.FAMILIES[k].icon}<span class="mini-stars">★${M.FAMILIES[k].star}</span></span>`).join('')}</div>
       <div class="top-actions">
         <button class="icon-btn" data-action="sound" title="${M.L.soundTitle}" aria-label="${M.L.soundTitle}" aria-pressed="${M.state.sound}">${M.state.sound ? '🔊' : '🔇'}</button>
         ${M.langButtonHTML()}
@@ -375,7 +385,7 @@ M.choiceModalHTML = function () {
         ${M.cardFaceHTML(side, { large: true, ariaHide: true })}
       </button>
       <div class="dest who-p${targetIdx}" aria-hidden="true">
-        <span class="dest-arrow">➜</span>
+        <span class="dest-arrow ${targetIdx === 1 ? 'up' : 'down'}">➜</span>
         <span class="dest-avatar">${target.avatar}</span>
       </div>
     </div>`;
@@ -470,7 +480,6 @@ M.endScreenHTML = function () {
 
   return `<div class="overlay end-overlay">
     <div class="modal end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" aria-describedby="end-sub">
-      <button class="modal-x" data-action="home" aria-label="${M.L.menuTitle}">✕</button>
       <h2 id="end-title">${M.L.endTitle}</h2>
       <div class="final-hero">${hero}</div>
       <div class="win-line">${winLine}</div>
@@ -714,7 +723,9 @@ M.completeFinal = function () {
   M.vibrate([40, 60, 40]);
   M.playSound(fin.winner === 1 && M.state.mode === 'ai' ? 'lose' : 'win');
   M.render();
-  if (!M.reducedMotion()) {
+  /* No confetti shower when the child loses to the bot: the crown and stars
+     still show who won. Two-player winners always celebrate. */
+  if (!M.reducedMotion() && !(M.state.mode === 'ai' && fin.winner === 1)) {
     M.launchConfetti(fin.winner);
   }
 };
@@ -841,6 +852,17 @@ document.addEventListener('keydown', (e) => {
     M._noFocusRestore = true;
     M.render();
     M.focusFirst('[data-action="lang-menu"]');
+  }
+  /* Keyboard shortcuts: 1/2 draw a pile, ArrowLeft/ArrowRight focus a side. */
+  if (e.metaKey || e.ctrlKey || e.altKey || M.state.rulesOpen || M.state.langMenuOpen) return;
+  const actor = M.state.players[M.state.turn];
+  if (!actor || actor.isAI) return;
+  if ((e.key === '1' || e.key === '2') && M.state.screen === 'game' && M.state.phase === 'choosePile') {
+    M.drawFromPile(Number(e.key) - 1);
+  } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+      M.state.phase === 'chooseSide' && M.state.pending) {
+    const btn = document.querySelector(`[data-action="choose-side"][data-side="${e.key === 'ArrowRight' ? 1 : 0}"]`);
+    if (btn) { e.preventDefault(); btn.focus(); }
   }
 });
 
