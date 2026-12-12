@@ -428,6 +428,12 @@ M.endScreenHTML = function () {
   const fin = M.state.final;
   const ordered = [...fin.trophies].sort((a, b) =>
     M.FAMILY_ORDER.indexOf(a.family) - M.FAMILY_ORDER.indexOf(b.family));
+  /* Actual collected Mimos per player/family, shown as mini figures under each
+     family's duel bar. Physical cards (a legendary is one crowned figure);
+     the neighbouring number/bar remain the weighted trophy score. */
+  const miniMimos = (idx, fam) => M.state.players[idx].collection
+    .filter(s => s.kind === 'mimo' && s.family === fam)
+    .map(s => `<span class="cmp-mini${s.legendary ? ' legend' : ''}">${M.mimoSVG(fam, !!s.legendary)}</span>`).join('');
   const rows = ordered.map((t, ri) => {
     const f = M.FAMILIES[t.family];
     const name = M.familyName(t.family);
@@ -450,6 +456,10 @@ M.endScreenHTML = function () {
           ${total ? `<span class="cmp-seg seg-p0" style="flex:${t.a}"></span><span class="cmp-seg seg-p1" style="flex:${t.b}"></span>` : ''}
         </span>
         ${side(1)}
+      </div>
+      <div class="cmp-minis" aria-hidden="true">
+        <div class="cmp-mini-side p0">${miniMimos(0, t.family)}</div>
+        <div class="cmp-mini-side p1">${miniMimos(1, t.family)}</div>
       </div>
       ${t.stolen ? `<span class="stolen-tag">${M.L.stolenTag}</span>` : ''}
     </div>`;

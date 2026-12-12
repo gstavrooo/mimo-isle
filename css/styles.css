@@ -393,7 +393,8 @@ p { margin: 0; }
 .fh-crown {
   font-size: 3.2rem; line-height: 1;
   transform: rotate(12deg) translateY(8px); filter: drop-shadow(0 3px 4px rgba(90,60,0,.3));
-  animation: crownIn .5s cubic-bezier(.2,1.6,.4,1) both; animation-delay: 350ms;
+  animation: crownIn .5s cubic-bezier(.2,1.6,.4,1) both, crownBob 2.2s ease-in-out infinite;
+  animation-delay: 350ms, 900ms;
 }
 .cmp-list { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
 .cmp-row {
@@ -425,7 +426,13 @@ p { margin: 0; }
 .cmp-side.win { background: #FFF; border-color: var(--c1); box-shadow: 0 2px 0 rgba(43,35,64,.12); }
 .cmp-av { font-size: 1.4rem; line-height: 1; }
 .cmp-cup {
-  font-size: 1rem; line-height: 1;
+  font-size: 1.15rem; line-height: 1;
+  animation: cupIn .45s cubic-bezier(.2,1.6,.4,1) both, trophyBob 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 130ms + 420ms), calc(var(--i, 0) * 130ms + 900ms);
+}
+/* A stolen trophy keeps its entrance pop but stays grey and still. */
+.cmp-row.stolen .cmp-cup {
+  filter: grayscale(.7);
   animation: cupIn .45s cubic-bezier(.2,1.6,.4,1) both;
   animation-delay: calc(var(--i, 0) * 130ms + 420ms);
 }
@@ -435,6 +442,14 @@ p { margin: 0; }
   from { opacity: 0; transform: rotate(-20deg) translateY(8px) scale(.4); }
   to { opacity: 1; transform: rotate(12deg) translateY(8px) scale(1); }
 }
+@keyframes trophyBob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-3px) rotate(4deg); } }
+@keyframes crownBob { 0%,100% { transform: rotate(12deg) translateY(8px); } 50% { transform: rotate(17deg) translateY(4px); } }
+.cmp-minis { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; min-height: 24px; }
+.cmp-mini-side { display: flex; flex-wrap: wrap; gap: 1px; align-content: flex-start; max-width: 49%; }
+.cmp-mini-side.p1 { justify-content: flex-end; }
+.cmp-mini { display: inline-flex; width: 24px; }
+.cmp-mini svg { width: 100%; height: auto; display: block; }
+.cmp-mini.legend { filter: drop-shadow(0 0 2px rgba(242,183,5,.95)); }
 .cmp-track { display: flex; height: 18px; border-radius: 999px; overflow: hidden; background: rgba(43,35,64,.12); }
 .cmp-seg { display: block; min-width: 0; }
 .seg-p0 { background: var(--p0); }
@@ -565,6 +580,7 @@ p { margin: 0; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 640px) {
+  .cmp-mini { width: 20px; }
   .screen { padding: 10px 10px 24px; }
   .start-hero { --hero-min: 44px; --hero-extra: 36px; }
   .logo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }

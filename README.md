@@ -36,7 +36,8 @@ screen. In that case run `python3 -m http.server` in this folder and open
 - 5 Mimo families – Sun, Moon, Seashell, Leaf and Fossil – each with a family trophy
 - **Legendary** Mimos that count as 2
 - A sneaky **spider** that can cost you a trophy
-- Trophy ceremony with star scoring at the end
+- Trophy ceremony with star scoring at the end – animated winner trophies
+  and each player's actual mini Mimos (legendaries crowned) under every family
 - **English, German and French** – switch languages anytime; the game state is
   kept while switching
 - Picture-first rules (3 steps with cards and trophies)

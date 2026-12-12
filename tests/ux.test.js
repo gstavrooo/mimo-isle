@@ -323,3 +323,41 @@ test('keyboard ArrowRight/ArrowLeft focus the choose-side buttons', () => {
   assert.deepEqual(focused, [0]);
   assert.equal(preventedLeft, true);
 });
+
+/* --- trophy (end) screen: mini mimos, win headline, trophy animation --- */
+
+test('win headlines carry no celebration emoji in any locale', () => {
+  const { t } = makeEnv();
+  for (const lang of ['en', 'de', 'fr']) {
+    assert.ok(!t.LOCALES[lang].winYou.includes('🎉'), `${lang} winYou still has emoji`);
+    assert.ok(!t.LOCALES[lang].winOther('X').includes('🎉'), `${lang} winOther still has emoji`);
+  }
+  assert.equal(t.LOCALES.en.winYou, 'You win!');
+  assert.equal(t.LOCALES.de.winYou, 'Du gewinnst!');
+  assert.equal(t.LOCALES.fr.winYou, 'Tu gagnes !');
+});
+
+test('trophy screen shows one mini mimo per collected mimo per family', () => {
+  const env = makeEnv();
+  const { t } = env;
+  t.newGame('local');
+  t.state.startChoice = false;
+  t.state.players[0].collection = [mimo('sun', true), mimo('sun'), mimo('moon'), spider()];
+  t.state.players[1].collection = [mimo('sun'), mimo('leaf'), mimo('leaf'), spider()];
+  t.finishGame();
+  const html = appHTML(env);
+  // 3 mimo figures for P1 (sun x2 figures + moon; spider excluded) + 3 for P2.
+  // Needles avoid matching the cmp-minis / cmp-mini-side container classes.
+  assert.equal(countOccurrences(html, 'cmp-mini"') + countOccurrences(html, 'cmp-mini legend'), 6);
+  assert.equal(countOccurrences(html, 'cmp-mini legend'), 1);
+  assert.ok(!html.includes('🎉'), 'end screen must not contain the celebration emoji');
+});
+
+test('trophy and crown animations are defined in styles.css', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'styles.css'), 'utf8');
+  assert.ok(css.includes('@keyframes trophyBob'), 'trophy bob keyframes missing');
+  assert.ok(css.includes('@keyframes crownBob'), 'crown bob keyframes missing');
+  assert.ok(css.includes('.cmp-row.stolen .cmp-cup'), 'stolen trophy must stay still/grey');
+});

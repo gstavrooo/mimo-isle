@@ -84,6 +84,12 @@ The game ships in English, German and French (`M.LOCALES` in `js/data.js`).
   for player 1 (top), `down` for player 0 (bottom).
 - The end modal deliberately has no ✕ button — the labelled Play again /
   Menu buttons are the only exits (no accidental duplicate home action).
+- **Trophy (end) screen**: win headlines carry no emoji; winner cup/crown
+  bob forever after their entrance (`trophyBob`/`crownBob`; a stolen cup
+  keeps only `cupIn` and stays greyscale). `.cmp-minis` strips render the
+  *physical* collected Mimo per player/family (legendary = one crowned
+  figure, class `legend`) — the adjacent numbers/bars stay the weighted
+  trophy score, so the two can differ by design.
 
 ## Bot difficulty
 
