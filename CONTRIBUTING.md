@@ -64,6 +64,27 @@ The game ships in English, German and French (`M.LOCALES` in `js/data.js`).
   Localised names are resolved through `M.familyName(key)` at render time,
   and an unknown key returns the key itself rather than throwing.
 
+## UX patterns (preserve)
+
+- **Keyboard shortcuts** live in the `keydown` handler in `js/game.js`:
+  `1`/`2` draw a pile (human turn only, no modifiers, suppressed while rules
+  or the language menu are open), `ArrowLeft`/`ArrowRight` focus a choice
+  card. Guards matter — shortcuts must never act on the bot's turn.
+- **Coach marks are per mode** (`mimo.coachSeen.ai` / `.local`, with the
+  legacy single key counting as seen for both). `newGame(mode)` decides from
+  `coachSeen()` after setting `state.mode`.
+- **Landscape trophy strip**: `.shelf-mini` (five icon+star pills) is always
+  in the topbar DOM; CSS hides it except at `max-height:520px`, where `.shelf`
+  is hidden instead. Keep both in sync (same order/values source).
+- **Bot thinking bubble** (`.thinking-bubble` in the bot's avatar) shows only
+  on the bot's turn in `choosePile`/`chooseSide` phases.
+- **Confetti**: never when the bot wins in AI mode (`completeFinal` gates on
+  `mode==='ai' && winner===1`); two-player winners always celebrate.
+- **Destination arrows** point toward the receiving panel: `dest-arrow up`
+  for player 1 (top), `down` for player 0 (bottom).
+- The end modal deliberately has no ✕ button — the labelled Play again /
+  Menu buttons are the only exits (no accidental duplicate home action).
+
 ## Bot difficulty
 
 Bot difficulty is **intentionally unchanged**: there is no difficulty setting

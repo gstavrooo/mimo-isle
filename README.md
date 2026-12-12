@@ -24,6 +24,8 @@ screen. In that case run `python3 -m http.server` in this folder and open
   next to it; the choice is remembered on your device.
 - Open the picture-first rules with 📖 and close them with **Got it!** or
   **Esc**. The bot pauses while the rules are open.
+- Keyboard: `1`/`2` draw from a pile, `←`/`→` focus a side card (then
+  Enter/Space), `Esc` closes menus/rules
 - In 2-player mode the younger player starts. If the final star count is tied,
   the game asks **who is younger** – the younger player wins (official rule).
   Against the bot, the bot loses ties.
