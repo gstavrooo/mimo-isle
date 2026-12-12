@@ -51,7 +51,7 @@ M.clearFlyers = function () {
 /* Tactile feedback for pre-readers: a tap for a spider sting, a double-tap for
    legendary. Silent when sound is off or the device has no vibration. */
 M.vibrate = function (pattern) {
-  if (!M.state.sound || !pattern || !pattern.length) return false;
+  if (!M.state.sound || !pattern || (Array.isArray(pattern) && !pattern.length)) return false;
   if (typeof navigator === 'undefined' || !navigator.vibrate) return false;
   try { return navigator.vibrate(pattern) !== false; } catch (e) { return false; }
 };
