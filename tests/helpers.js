@@ -40,9 +40,10 @@ function makeEnv({ reducedMotion = true, vibrate } = {}) {
     set: (target, key, value) => { target[key] = value; return true; },
   });
 
+  const listeners = [];
   const document = {
     getElementById: (id) => (id === 'sr-live' ? srLive : app),
-    addEventListener: () => {},
+    addEventListener: (type, fn) => { listeners.push({ type, fn }); },
     querySelector: () => null,
     querySelectorAll: () => [],
     createElement: (tag) => {
@@ -112,7 +113,7 @@ function makeEnv({ reducedMotion = true, vibrate } = {}) {
     "\nObject.defineProperty(globalThis.__t, 'L', { enumerable: true, get: () => window.Mimo.L });";
   vm.runInContext(code, context, { filename: 'mimo.bundle.js' });
 
-  return { t: context.__t, context, window, document, created, raf, storage, navigator, srLive };
+  return { t: context.__t, context, window, document, created, raf, storage, navigator, srLive, listeners };
 }
 
 module.exports = { makeEnv, ROOT };
