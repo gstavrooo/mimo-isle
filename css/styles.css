@@ -27,7 +27,10 @@ body {
     linear-gradient(180deg, #86E7D6 0%, #45CDD2 36%, #1AA8C7 70%, #0B80A7 100%);
   overflow-x: hidden;
 }
-button { font-family: inherit; }
+button { font-family: inherit; touch-action: manipulation; }
+.mcard, .draw-pile, .choice-card, .btn, .icon-btn, .rules-more summary { touch-action: manipulation; }
+/* Board/cards: no long-press callout or text selection. Modal/rules text stays selectable. */
+.board, .mcard, .choice-card, .draw-pile { user-select: none; -webkit-touch-callout: none; }
 h1, h2, h3 { margin: 0; line-height: 1.1; }
 p { margin: 0; }
 #app { position: relative; z-index: 1; }
@@ -152,6 +155,8 @@ p { margin: 0; }
   font-family: inherit; cursor: default;
 }
 .trophy .t-stars { color: #7A5200; font-size: .75rem; letter-spacing: -.04em; }
+/* Compact landscape shelf lives in the topbar; shown only at max-height:520px below. */
+.shelf-mini { display: none; }
 
 /* ---------- board ---------- */
 .board { display: flex; flex-direction: column; gap: 10px; flex: 1; }
@@ -171,12 +176,25 @@ p { margin: 0; }
   box-shadow: 0 12px 28px rgba(43,35,64,.22), 0 0 0 7px rgba(255,255,255,.35);
   z-index: 2;
 }
-.player-panel:not(.active) { opacity: .55; filter: saturate(.85); }
+/* Inactive panel: keep name/count fully legible — pale the panel and dim only
+   the avatar and the collected card (.mcard). The stack fringe pseudos and the
+   .stack-count badge (a .stack child, not .mcard) are deliberately left undimmed. */
+.player-panel:not(.active) { opacity: 1; background: rgba(255,243,206,.65); }
+.player-panel:not(.active) .p-avatar { opacity: .6; filter: saturate(.85); }
+.player-panel:not(.active) .stack .mcard { opacity: .6; filter: saturate(.85); }
 .p-avatar {
+  position: relative;
   width: 76px; height: 76px; border-radius: 50%; background: var(--pc-soft, var(--paper)); display: grid; place-items: center;
   font-size: 3.4rem; line-height: 1; flex: none;
   box-shadow: 0 0 0 4px var(--pc, transparent), inset 0 -3px 0 rgba(0,0,0,.06);
 }
+.thinking-bubble {
+  position: absolute; top: -10px; right: -10px;
+  font-size: 1.35rem; line-height: 1; pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.25));
+  animation: thinkingBob 1.6s ease-in-out infinite;
+}
+@keyframes thinkingBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 /* Emoji ink sits below the line-box centre: nudge it optically into the circle. */
 .p-emoji { display: block; line-height: 1; transform: translateY(-0.05em); }
 .p-name { font-weight: 900; font-size: 1.125rem; }
@@ -218,7 +236,7 @@ p { margin: 0; }
   cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;
   justify-self: center; color: inherit; font: inherit;
 }
-.draw-pile:disabled { cursor: default; opacity: .78; }
+.draw-pile:disabled { cursor: default; opacity: .5; }
 .draw-pile.invite .draw-stack,
 .choice-card.invite .mcard { animation: cardPulse 1.6s ease-in-out infinite; }
 .pile-count {
@@ -351,10 +369,12 @@ p { margin: 0; }
 }
 .dest.who-p0 { background: #FFE8D6; border: 2px solid var(--p0); }
 .dest.who-p1 { background: #EAE4FF; border: 2px solid var(--p1); }
-.dest-arrow { color: #B93A0D; font-size: 1.5rem; line-height: 1; }
+.dest-arrow { display: inline-block; color: #B93A0D; font-size: 1.5rem; line-height: 1; }
+.dest-arrow.up { transform: rotate(-90deg); }
+.dest-arrow.down { transform: rotate(90deg); }
 .dest-avatar { font-size: 1.5rem; line-height: 1; }
 .choice-row.thinking .choice { animation: wiggle 1s ease-in-out infinite; }
-.choice-row.thinking .choice:nth-child(2) { animation-delay: .1s; }
+.choice-row.thinking .choice:nth-child(3) { animation-delay: .1s; }
 
 /* ---------- end screen ---------- */
 .end-modal { max-width: 600px; position: relative; }
@@ -496,6 +516,7 @@ p { margin: 0; }
 .rules-more summary {
   cursor: pointer; text-align: center; font-weight: 900; font-size: 1.125rem;
   color: #0F5A5E; list-style: none; padding: 6px;
+  min-height: 44px; display: flex; align-items: center; justify-content: center;
 }
 .rules-more summary::-webkit-details-marker { display: none; }
 .rules-more summary::after { content: ' ▾'; }
@@ -623,28 +644,40 @@ p { margin: 0; }
 /* Landscapes and very short windows: same board, icon-sized, no shelf. */
 @media (max-height: 520px) {
   .screen { padding: 4px 8px 8px; }
-  .start-screen { gap: 6px; }
+  .start-screen { gap: 4px; }
   .start-hero { --hero-min: 30px; --hero-extra: 16px; margin-top: 0; }
   .start-title { font-size: clamp(1.6rem, 6vh, 2.4rem); }
   .start-sub { padding: 4px 10px; font-size: 1rem; }
-  .start-buttons { gap: 6px; width: min(100%, 320px); }
-  .btn.big { padding: 8px 16px; min-height: 40px; }
+  .start-buttons { gap: 4px; width: min(100%, 320px); }
+  .btn.big { padding: 8px 16px; min-height: 44px; }
   .start-foot { display: none; }
 
-  .topbar { padding: 0 0 4px; }
-  .logo { font-size: .95rem; }
-  .icon-btn { width: 38px; height: 38px; font-size: 1rem; }
-  .icon-btn.lang-btn { height: 38px; min-width: 60px; font-size: .95rem; }
+  .topbar { padding: 0 0 2px; gap: 6px; }
+  .logo {
+    font-size: .95rem; flex: 1 1 auto; min-width: 0; max-width: 38%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .icon-btn { width: 44px; height: 44px; font-size: 1rem; }
+  .icon-btn.lang-btn { height: 44px; min-width: 60px; font-size: .95rem; }
   .shelf { display: none; }
+  .shelf-mini { display: flex; align-items: center; gap: 4px; flex: none; min-width: 0; }
+  .mini-trophy {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: rgba(255,249,230,.96); border: 2px solid var(--sand-edge);
+    border-radius: 999px; padding: 2px 7px;
+    font-size: .85rem; font-weight: 800; color: var(--ink);
+    box-shadow: 0 3px 0 rgba(20,80,90,.14); white-space: nowrap;
+  }
+  .mini-stars { color: #7A5200; font-size: .75rem; letter-spacing: -.04em; }
 
-  .board { gap: 4px; }
-  .player-panel { padding: 3px 6px; gap: 6px; border-radius: 12px; }
+  .board { gap: 2px; }
+  .player-panel { padding: 2px 6px; gap: 6px; border-radius: 12px; }
   .p-avatar { width: 44px; height: 44px; font-size: 1.9rem; }
   .p-name { font-size: 1rem; }
   .stack { width: 32px; height: 42px; }
 
-  .table { gap: 4px; padding: 0; }
-  .turn-banner { padding: 3px 8px; min-width: 120px; }
+  .table { gap: 2px; padding: 0; }
+  .turn-banner { padding: 2px 8px; min-width: 120px; }
   .tb-main { font-size: 1rem; }
   .pile-row { gap: 8px; }
   .draw-stack { width: 52px; }
@@ -658,6 +691,46 @@ p { margin: 0; }
   .choice { max-width: 170px; }
   .dest { padding: 3px 10px; }
   .dest-arrow, .dest-avatar { font-size: 1.2rem; }
+}
+
+/* Safe areas (after the responsive blocks so their shorthands cannot win over
+   the insets; max() keeps each breakpoint's own padding as the floor). */
+.screen {
+  padding-top: max(14px, env(safe-area-inset-top, 0px));
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+}
+.corner-actions {
+  top: max(8px, env(safe-area-inset-top, 0px));
+  right: max(8px, env(safe-area-inset-right, 0px));
+}
+.overlay {
+  padding-top: max(14px, env(safe-area-inset-top, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+  padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+}
+/* Compact heights keep their smaller floors; a real inset still wins via max(). */
+@media (max-height: 700px) and (max-width: 640px) {
+  .screen {
+    padding-top: max(6px, env(safe-area-inset-top, 0px));
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+  }
+}
+@media (max-height: 520px) {
+  .screen {
+    padding-top: max(4px, env(safe-area-inset-top, 0px));
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+  }
+  .corner-actions {
+    top: max(4px, env(safe-area-inset-top, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
