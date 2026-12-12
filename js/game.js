@@ -1,4 +1,5 @@
 'use strict';
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 
 /* ============================================================
    State
@@ -18,13 +19,8 @@ M.state = {
   final: null,
   steal: null,
   sound: true,
+  langMenuOpen: false,
 };
-
-M.aiTimer = null;
-M.aiJob = null;      // delayed bot move, kept while the rules popup is open
-M.confettiCanvas = null;
-M.confettiRaf = 0;
-M.flyingCards = new Set();
 
 /* ============================================================
    Small helpers
@@ -71,42 +67,6 @@ M.countCollection = function (coll) {
   return { families, spiders };
 };
 
-M.clearAI = function () {
-  clearTimeout(M.aiTimer);
-  M.aiTimer = null;
-  M.aiJob = null;
-};
-
-M.scheduleAI = function (fn, ms) {
-  M.clearAI();
-  M.aiJob = { fn, ms };
-  M.aiTimer = setTimeout(M.runAI, ms);
-};
-
-M.runAI = function () {
-  M.aiTimer = null;
-  const job = M.aiJob;
-  M.aiJob = null;
-  if (!job) return;
-  /* The rules popup may have opened after the timer was queued: keep the job. */
-  if (M.state.rulesOpen) { M.aiJob = job; return; }
-  job.fn();
-};
-
-/* Keep the bot from moving while the rules popup covers the board. */
-M.pauseAI = function () {
-  clearTimeout(M.aiTimer);
-  M.aiTimer = null;
-};
-
-M.resumeAI = function () {
-  if (M.aiJob && !M.aiTimer && !M.state.rulesOpen) {
-    const job = M.aiJob;
-    M.aiJob = null;
-    M.scheduleAI(job.fn, job.ms);
-  }
-};
-
 M.syncPlayerNames = function () {
   for (const p of M.state.players) {
     p.name = M.L.names[p.key];
@@ -142,6 +102,7 @@ M.markCoachSeen = function () {
 M.setLang = function (next) {
   M.lang = next;
   M.L = M.LOCALES[next];
+  if (M.state) M.state.langMenuOpen = false;
   document.documentElement.lang = next;
   document.title = M.L.docTitle;
   M.syncPlayerNames();
@@ -158,64 +119,6 @@ M.cardAria = function (side) {
 /* ============================================================
    Sound (tiny WebAudio synth)
    ============================================================ */
-let actx = null;
-M.ensureAudio = function () {
-  if (!actx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) actx = new AC();
-  }
-  if (actx && actx.state === 'suspended') actx.resume();
-};
-M.tone = function (freq, start, dur, type = 'sine', vol = 0.06) {
-  if (!M.state.sound || !actx) return;
-  const o = actx.createOscillator();
-  const g = actx.createGain();
-  o.type = type;
-  o.frequency.value = freq;
-  o.connect(g);
-  g.connect(actx.destination);
-  const t = actx.currentTime + start;
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.start(t);
-  o.stop(t + dur + 0.02);
-};
-M.playSound = function (name) {
-  if (!M.state.sound) return;
-  M.ensureAudio();
-  switch (name) {
-    case 'draw':
-      M.tone(520, 0, .08, 'triangle', .05);
-      M.tone(660, .06, .08, 'triangle', .04);
-      break;
-    case 'mimo':
-      M.tone(523, 0, .1, 'sine', .06);
-      M.tone(659, .09, .12, 'sine', .06);
-      break;
-    case 'turn':
-      M.tone(659, 0, .1, 'sine', .04);
-      M.tone(880, .08, .14, 'sine', .04);
-      break;
-    case 'legendary':
-      [784, 988, 1175, 1568].forEach((f, i) => M.tone(f, i * .08, .18, 'triangle', .05));
-      break;
-    case 'spider':
-      M.tone(220, 0, .18, 'sawtooth', .035);
-      M.tone(180, .12, .22, 'sawtooth', .035);
-      break;
-    case 'trophy':
-      [523, 659, 784, 1047].forEach((f, i) => M.tone(f, i * .1, .25, 'sine', .05));
-      break;
-    case 'win':
-      [523, 659, 784, 1047, 1319].forEach((f, i) => M.tone(f, i * .12, .3, 'triangle', .06));
-      break;
-    case 'lose':
-      M.tone(392, 0, .2, 'sine', .05);
-      M.tone(330, .15, .3, 'sine', .05);
-      break;
-  }
-};
 
 /* ============================================================
    Screen rendering
@@ -235,11 +138,53 @@ M.render = function () {
     html += M.startChoiceHTML();
   }
   html += M.rulesModalHTML();
+  const focusDesc = M._noFocusRestore ? null : M.captureFocus();
+  M._noFocusRestore = false;
   const view = M.captureViewState();
   M.app.innerHTML = html;
-  M.focusTopOverlay();
+  M.syncModalInert();
+  if (document.querySelectorAll('.overlay').length) M.focusTopOverlay();
+  else M.restoreFocus(focusDesc);
   M.restoreViewState(view);
   M.syncScrollCues();
+};
+
+/* Remember the invoking control across a full re-render so focus can return to
+   it (or to the equivalent fresh control) instead of falling to <body>. */
+M.captureFocus = function () {
+  const a = document.activeElement;
+  if (!a || !a.dataset || !a.dataset.action) return null;
+  return {
+    action: a.dataset.action,
+    player: a.dataset.player || '', pile: a.dataset.pile || '',
+    side: a.dataset.side || '', family: a.dataset.family || '',
+    lang: a.dataset.lang || '', mode: a.dataset.mode || '',
+  };
+};
+
+M.restoreFocus = function (desc) {
+  if (!desc) return;
+  const candidates = document.querySelectorAll(`[data-action="${desc.action}"]`);
+  for (const el of candidates) {
+    let match = true;
+    for (const k of ['player', 'pile', 'side', 'family', 'lang', 'mode']) {
+      if (desc[k] && el.dataset[k] !== desc[k]) match = false;
+    }
+    if (match) { el.focus(); return; }
+  }
+};
+
+/* While a dialog is open, everything behind it is inert (removed from tab
+   order and the accessibility tree); only the topmost overlay stays live. */
+M.syncModalInert = function () {
+  const app = M.app;
+  if (!app || !app.children || !app.querySelectorAll) return;
+  const overlays = Array.from(app.querySelectorAll('.overlay'));
+  Array.from(app.children).forEach(el => {
+    if (!el.classList) return;
+    if (el.classList.contains('screen')) el.inert = overlays.length > 0;
+    else if (el.classList.contains('overlay')) el.inert = !(overlays.length && el === overlays[overlays.length - 1]);
+  });
 };
 
 /* Show the bouncing ↓ only while the dialog still has content below the fold. */
@@ -303,7 +248,7 @@ M.familiesByValue = function () {
 M.startScreenHTML = function () {
   return `<div class="screen start-screen">
     <div class="corner-actions">
-      <button class="icon-btn lang-btn" data-action="lang" title="${M.langTitle()}" aria-label="${M.langTitle()}"><span aria-hidden="true">🌐</span> ${M.lang.toUpperCase()}</button>
+      ${M.langButtonHTML()}
       <button class="icon-btn" data-action="sound" title="${M.L.soundTitle}" aria-label="${M.L.soundTitle}" aria-pressed="${M.state.sound}">${M.state.sound ? '🔊' : '🔇'}</button>
     </div>
     <div class="start-hero" aria-hidden="true">
@@ -321,6 +266,12 @@ M.startScreenHTML = function () {
   </div>`;
 };
 
+M.langButtonHTML = function () {
+  const open = M.state.langMenuOpen;
+  const opts = M.LANG_CYCLE.map(code => `<button type="button" class="lang-opt" role="menuitemradio" aria-checked="${code === M.lang}" data-action="lang-set" data-lang="${code}">${M.LANG_ENDONYMS[code]}${code === M.lang ? ' <span aria-hidden="true">✓</span>' : ''}</button>`).join('');
+  return `<div class="lang-wrap"><button type="button" class="icon-btn lang-btn" data-action="lang-menu" aria-haspopup="menu" aria-expanded="${open}" aria-label="${M.L.langMenu}: ${M.LANG_ENDONYMS[M.lang]}"><span aria-hidden="true">🌐</span> ${M.lang.toUpperCase()}</button>${open ? `<div class="lang-menu" role="menu" aria-label="${M.L.langMenu}">${opts}</div>` : ''}</div>`;
+};
+
 M.langTitle = function () {
   return M.L.langTitle(M.nextLang());
 };
@@ -329,10 +280,10 @@ M.trophyShelfHTML = function () {
   return `<div class="shelf">${M.familiesByValue().map(k => {
     const f = M.FAMILIES[k];
     const name = M.familyName(k);
-    return `<button class="trophy" data-action="family" data-family="${k}"
-        title="${M.L.trophyTitle(name)}" aria-label="${name} ★${f.star}">
-      <span aria-hidden="true">${f.icon}</span><span class="t-name" aria-hidden="true">${name}</span><span class="t-stars" aria-hidden="true">${'★'.repeat(f.star)}</span>
-    </button>`;
+    return `<span class="trophy" data-action="family" data-family="${k}"
+        title="${M.escapeHtml(M.L.trophyTitle(name))}">
+      <span aria-hidden="true">${f.icon}</span><span class="t-name" aria-hidden="true">${M.escapeHtml(name)}</span><span class="t-stars" aria-hidden="true">${'★'.repeat(f.star)}</span><span class="visually-hidden">${M.escapeHtml(name)} ★${f.star}</span>
+    </span>`;
   }).join('')}</div>`;
 };
 
@@ -343,7 +294,7 @@ M.playerPanelHTML = function (idx) {
   return `<section class="player-panel ${active ? 'active' : ''}" data-player="${idx}" aria-current="${active ? 'true' : 'false'}">
     <div class="p-avatar" aria-hidden="true"><span class="p-emoji">${p.avatar}</span></div>
     <div class="p-meta">
-      <div class="p-name">${p.name}</div>
+      <div class="p-name">${M.escapeHtml(p.name)}</div>
     </div>
     <div class="collection">
       ${top
@@ -374,8 +325,8 @@ M.turnBannerHTML = function () {
   }
   const main = !p ? ''
     : M.state.phase === 'chooseSide'
-      ? (p.isAI ? M.L.choiceThinking(p.name) : M.L.chooseSideBanner)
-      : (p.isAI ? M.L.thinking(p.name) : M.L.pickPile);
+      ? (p.isAI ? M.L.choiceThinking(M.escapeHtml(p.name)) : M.L.chooseSideBanner)
+      : (p.isAI ? M.L.thinking(M.escapeHtml(p.name)) : M.L.pickPile);
   return `<div class="turn-banner">
     <div class="tb-main" aria-live="polite">${main}</div>
   </div>`;
@@ -388,7 +339,7 @@ M.gameScreenHTML = function () {
       <div class="logo">${M.L.logo}</div>
       <div class="top-actions">
         <button class="icon-btn" data-action="sound" title="${M.L.soundTitle}" aria-label="${M.L.soundTitle}" aria-pressed="${M.state.sound}">${M.state.sound ? '🔊' : '🔇'}</button>
-        <button class="icon-btn lang-btn" data-action="lang" title="${M.langTitle()}" aria-label="${M.langTitle()}"><span aria-hidden="true">🌐</span> ${M.lang.toUpperCase()}</button>
+        ${M.langButtonHTML()}
         <button class="icon-btn" data-action="rules" title="${M.L.rulesTitle}" aria-label="${M.L.rulesTitle}">📖</button>
         <button class="icon-btn" data-action="home" title="${M.L.menuTitle}" aria-label="${M.L.menuTitle}">🏠</button>
       </div>
@@ -420,7 +371,7 @@ M.choiceModalHTML = function () {
     const target = M.state.players[targetIdx];
     return `<div class="choice">
       <button class="choice-card ${isSpider ? 'is-spider' : ''} ${thinking ? '' : 'invite'}" data-action="choose-side" data-side="${i}"
-          ${thinking ? 'disabled' : ''} aria-label="${M.cardAria(side)}. ${M.L.destTo(target.name)}">
+          ${thinking ? 'disabled' : ''} aria-label="${M.cardAria(side)}. ${M.L.destTo(M.escapeHtml(target.name), targetIdx === M.state.turn)}">
         ${M.cardFaceHTML(side, { large: true, ariaHide: true })}
       </button>
       <div class="dest who-p${targetIdx}" aria-hidden="true">
@@ -431,7 +382,7 @@ M.choiceModalHTML = function () {
   });
   return `<div class="overlay">
     <div class="modal choice-modal ${M.state.coach === 'side' ? 'onboard' : ''}" role="dialog" aria-modal="true" aria-labelledby="choice-title">
-      <h2 id="choice-title">${thinking ? M.L.choiceThinking(actor.name) : M.L.choiceTitle}</h2>
+      <h2 id="choice-title">${thinking ? M.L.choiceThinking(M.escapeHtml(actor.name)) : M.L.choiceTitle}</h2>
       <div class="choice-row ${thinking ? 'thinking' : ''}">${sides[0]}<span class="picker-finger" aria-hidden="true">👆</span>${sides[1]}</div>
     </div>
   </div>`;
@@ -442,10 +393,10 @@ M.stealModalHTML = function () {
   const p = M.state.players[M.state.steal.player];
   const trophies = M.state.final.trophies.filter(t => t.winner === M.state.steal.player && !t.stolen);
   return `<div class="overlay">
-    <div class="modal steal-modal" role="dialog" aria-modal="true" aria-labelledby="steal-title">
+    <div class="modal steal-modal" role="dialog" aria-modal="true" aria-labelledby="steal-title" aria-describedby="steal-sub">
       <div class="steal-spider">${M.spiderSVG()}</div>
       <h2 id="steal-title">${M.L.stealTitle}</h2>
-      <p class="modal-sub">${M.L.stealSub(p.name)}</p>
+      <p class="modal-sub" id="steal-sub">${M.L.stealSub(M.escapeHtml(p.name))}</p>
       <div class="steal-options">
         ${trophies.map(t => {
           const f = M.FAMILIES[t.family];
@@ -483,7 +434,7 @@ M.endScreenHTML = function () {
           ? `<span class="cmp-badge none">${M.L.tieBadge}</span>`
           : `<span class="cmp-badge">★${f.star}</span>`}
       </div>
-      <div class="cmp-duel" role="img" aria-label="${M.L.barLabel(name, M.state.players[0].short, t.a, M.state.players[1].short, t.b)}">
+      <div class="cmp-duel" role="img" aria-label="${M.L.barLabel(M.escapeHtml(name), M.escapeHtml(M.state.players[0].short), t.a, M.escapeHtml(M.state.players[1].short), t.b)}">
         ${side(0)}
         <span class="cmp-track" aria-hidden="true">
           ${total ? `<span class="cmp-seg seg-p0" style="flex:${t.a}"></span><span class="cmp-seg seg-p1" style="flex:${t.b}"></span>` : ''}
@@ -494,10 +445,12 @@ M.endScreenHTML = function () {
     </div>`;
   }).join('');
 
-  let spiderLine = M.L.spiderCounts(M.state.players[0].short, fin.counts[0].spiders, M.state.players[1].short, fin.counts[1].spiders);
+  const thiefIsYou = M.state.mode === 'ai' && fin.thief === 0;
+  const thiefShort = fin.thief === null ? '' : M.escapeHtml(M.state.players[fin.thief].short);
+  let spiderLine = M.L.spiderCounts(M.escapeHtml(M.state.players[0].short), fin.counts[0].spiders, M.escapeHtml(M.state.players[1].short), fin.counts[1].spiders);
   if (fin.thief === null) spiderLine += `<span>${M.L.spiderNobody}</span>`;
-  else if (fin.stolen) spiderLine += `<span>${M.L.spiderGaveBack(M.state.players[fin.thief].short, M.FAMILIES[fin.stolen.family].icon, M.familyName(fin.stolen.family))}</span>`;
-  else spiderLine += `<span>${M.L.spiderNoTrophy(M.state.players[fin.thief].short)}</span>`;
+  else if (fin.stolen) spiderLine += `<span>${M.L.spiderGaveBack(thiefShort, M.FAMILIES[fin.stolen.family].icon, M.familyName(fin.stolen.family), thiefIsYou)}</span>`;
+  else spiderLine += `<span>${M.L.spiderNoTrophy(thiefShort, thiefIsYou)}</span>`;
 
   const tie = fin.winner === null && M.state.tieChoice;
   const hero = [0, 1].map(i => `<div class="fh-player ${fin.winner === i ? 'win' : ''} ${tie ? 'tie' : ''}">
@@ -505,7 +458,7 @@ M.endScreenHTML = function () {
       ${fin.winner === i ? '<span class="fh-crown" aria-hidden="true">🏆</span>' : ''}
       <span class="fh-av" aria-hidden="true">${M.state.players[i].avatar}</span>
     </span>
-    <span class="fh-name">${M.state.players[i].name}</span>
+    <span class="fh-name">${M.escapeHtml(M.state.players[i].name)}</span>
     <span class="fh-stars">★ ${fin.stars[i]}</span>
   </div>`).join('');
 
@@ -513,15 +466,15 @@ M.endScreenHTML = function () {
     ? M.L.winTie
     : (M.state.mode === 'ai' && fin.winner === 0)
       ? M.L.winYou
-      : M.L.winOther(M.state.players[fin.winner].name);
+      : M.L.winOther(M.escapeHtml(M.state.players[fin.winner].name));
 
   return `<div class="overlay end-overlay">
-    <div class="modal end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <div class="modal end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" aria-describedby="end-sub">
       <button class="modal-x" data-action="home" aria-label="${M.L.menuTitle}">✕</button>
       <h2 id="end-title">${M.L.endTitle}</h2>
       <div class="final-hero">${hero}</div>
       <div class="win-line">${winLine}</div>
-      <p class="modal-sub">${M.L.endSub}</p>
+      <p class="modal-sub" id="end-sub">${M.L.endSub}</p>
       <div class="cmp-list">${rows}</div>
       <div class="spider-line">${spiderLine}</div>
       <div class="end-actions">
@@ -535,13 +488,14 @@ M.endScreenHTML = function () {
 
 M.playerChoiceModal = function (title, sub, action, actionLabel) {
   return `<div class="overlay">
-    <div class="modal steal-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="modal steal-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title" aria-describedby="picker-sub">
       <h2 id="picker-title">${title}</h2>
-      <p class="modal-sub">${sub}</p>
+      <div class="picker-cake" aria-hidden="true">🎂</div>
+      <p class="modal-sub" id="picker-sub">${sub}</p>
       <div class="player-choices">
         ${M.state.players.map((p, i) => `<button class="player-choice" data-action="${action}" data-player="${i}">
           <span class="pc-avatar" aria-hidden="true">${p.avatar}</span>
-          <span class="pc-name">${p.name}</span>
+          <span class="pc-name">${M.escapeHtml(p.name)}</span>
           <span class="pc-action">${actionLabel}</span>
         </button>`).join('')}
       </div>
@@ -617,50 +571,9 @@ M.newGame = function (mode) {
   M.state.startChoice = mode === 'local';
   M.state.tieChoice = false;
   M.state.coach = M.coachSeen() ? null : 'pile';
+  M.state.langMenuOpen = false;
   M.playSound('mimo');
   M.render();
-};
-
-/* ---------- card movement ---------- */
-M.reducedMotion = function () {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-};
-
-M.flyCard = function (fromRect, toRect, side, duration = 460) {
-  if (!fromRect || !toRect || M.reducedMotion()) return;
-  const flyer = document.createElement('div');
-  flyer.className = 'flying-card';
-  flyer.setAttribute('aria-hidden', 'true');
-  flyer.style.left = `${fromRect.left}px`;
-  flyer.style.top = `${fromRect.top}px`;
-  flyer.style.width = `${fromRect.width}px`;
-  flyer.style.height = `${fromRect.height}px`;
-  if (side) flyer.innerHTML = M.cardFaceHTML(side, { ariaHide: true });
-  document.body.appendChild(flyer);
-  const dx = toRect.left + toRect.width / 2 - (fromRect.left + fromRect.width / 2);
-  const dy = toRect.top + toRect.height / 2 - (fromRect.top + fromRect.height / 2);
-  const scale = Math.max(.2, Math.min(1.4, toRect.width / fromRect.width));
-  const anim = flyer.animate([
-    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-    { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 },
-  ], { duration, easing: 'cubic-bezier(.25,.8,.3,1)' });
-  const entry = { el: flyer, anim };
-  M.flyingCards.add(entry);
-  const done = () => {
-    M.flyingCards.delete(entry);
-    flyer.remove();
-  };
-  anim.onfinish = done;
-  anim.oncancel = done;
-};
-
-/* Drop any cards still in flight (new game, back to menu, …). */
-M.clearFlyers = function () {
-  for (const entry of Array.from(M.flyingCards)) {
-    try { entry.anim.cancel(); } catch (e) { /* already finished */ }
-    entry.el.remove();
-  }
-  M.flyingCards.clear();
 };
 
 M.drawFromPile = function (i) {
@@ -709,6 +622,8 @@ M.chooseSide = function (sideIdx) {
   } else {
     M.playSound('mimo');
   }
+  M.announce(`${M.cardAria(side)}. ${M.L.destTo(M.escapeHtml(M.state.players[target].name), target === actor)}`);
+  M.vibrate(side.kind === 'spider' ? [50] : side.legendary ? [30, 50, 30] : []);
   M.state.pending = null;
 
   if (M.state.piles.some(p => p.length === 0)) {
@@ -727,107 +642,6 @@ M.chooseSide = function (sideIdx) {
   /* Hand the turn marker over only once the card has landed. */
   M.handoffTurn(panel, 700);
   M.focusGame();
-};
-
-M.handoffTurn = function (receiver, ms) {
-  const active = document.querySelector('.player-panel.active');
-  if (!receiver || !active || active === receiver) return;
-  active.classList.remove('active');
-  active.setAttribute('aria-current', 'false');
-  receiver.classList.add('active');
-  receiver.setAttribute('aria-current', 'true');
-  setTimeout(() => {
-    receiver.classList.remove('active');
-    receiver.setAttribute('aria-current', 'false');
-    if (active.isConnected) {
-      active.classList.add('active');
-      active.setAttribute('aria-current', 'true');
-      const next = M.state.players[Number(active.dataset.player)];
-      if (next && !next.isAI) M.playSound('turn');
-    }
-  }, ms);
-};
-
-/* A little thump when the card lands: the pile pops, or shakes for a spider. */
-M.landCard = function (targetIdx, isSpider) {
-  if (M.reducedMotion()) return;
-  const panel = document.querySelector(`.player-panel[data-player="${targetIdx}"]`);
-  const stack = panel?.querySelector('.stack');
-  if (!stack || !stack.animate) return;
-  if (isSpider) {
-    const burst = document.createElement('span');
-    burst.className = 'spider-burst';
-    burst.textContent = '🕷️';
-    burst.setAttribute('aria-hidden', 'true');
-    panel.appendChild(burst);
-    const anim = burst.animate([
-      { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 },
-      { transform: 'translate(-50%,-50%) scale(1.25)', opacity: 1, offset: .45 },
-      { transform: 'translate(-50%,-50%) scale(1.7)', opacity: 0 },
-    ], { duration: 900, delay: 620, easing: 'ease-out', fill: 'backwards' });
-    anim.onfinish = () => burst.remove();
-    anim.oncancel = () => burst.remove();
-    stack.animate([
-      { transform: 'translateX(0) rotate(0)' },
-      { transform: 'translateX(-5px) rotate(-3deg)' },
-      { transform: 'translateX(5px) rotate(3deg)' },
-      { transform: 'translateX(0) rotate(0)' },
-    ], { duration: 420, delay: 620, easing: 'ease-in-out' });
-  } else {
-    stack.animate([
-      { transform: 'scale(1)' },
-      { transform: 'scale(1.18)' },
-      { transform: 'scale(1)' },
-    ], { duration: 420, delay: 620, easing: 'ease-out' });
-  }
-};
-
-M.maybeAITurn = function () {
-  if (M.state.screen !== 'game' || M.state.phase !== 'choosePile') return;
-  const p = M.state.players[M.state.turn];
-  if (!p || !p.isAI) return;
-  M.scheduleAI(() => {
-    if (M.state.phase !== 'choosePile' || !M.state.players[M.state.turn].isAI) return;
-    const options = [0, 1].filter(i => M.state.piles[i].length > 0);
-    if (!options.length) return;
-    M.drawFromPile(options[Math.floor(Math.random() * options.length)]);
-  }, 750);
-};
-
-/* ---------- AI ---------- */
-M.aiChooseSide = function (card, meIdx) {
-  const oppIdx = 1 - meIdx;
-  const mine = M.countCollection(M.state.players[meIdx].collection);
-  const theirs = M.countCollection(M.state.players[oppIdx].collection);
-
-  const SPIDER_BASE = 0.8;
-  const SPIDER_LEAD_BONUS = 1.6;
-  const SPIDER_TRAIL_PENALTY = 0.8;
-  const SPIDER_LATE_GAME_BONUS = 0.8;
-  const SPIDER_RANDOM = 1.4;
-  const FAMILY_BASE = 0.7;
-  const FAMILY_LEAD_BONUS = 0.9;
-  const FAMILY_TIE_BONUS = 0.6;
-  const AI_RANDOM = 1.6;
-
-  const scores = card.sides.map(side => {
-    if (side.kind === 'spider') {
-      let v = SPIDER_BASE;
-      if (theirs.spiders >= mine.spiders) v += SPIDER_LEAD_BONUS;
-      if (mine.spiders > theirs.spiders) v -= SPIDER_TRAIL_PENALTY;
-      if (M.state.players[oppIdx].collection.length >= 10) v += SPIDER_LATE_GAME_BONUS;
-      return v + Math.random() * SPIDER_RANDOM;
-    }
-    const f = M.FAMILIES[side.family];
-    const weight = side.legendary ? 2 : 1;
-    let v = f.star * FAMILY_BASE * weight;
-    const my = mine.families[side.family];
-    const opp = theirs.families[side.family];
-    if (my + weight > opp) v += f.star * FAMILY_LEAD_BONUS;
-    if (my >= opp) v += FAMILY_TIE_BONUS;
-    return v + Math.random() * AI_RANDOM;
-  });
-  return scores[0] >= scores[1] ? 0 : 1;
 };
 
 /* ---------- end of game ---------- */
@@ -890,11 +704,14 @@ M.completeFinal = function () {
       fin.winner = 0;
     } else {
       M.state.tieChoice = true;
+      M.announce(M.L.winTie);
       M.playSound('mimo');
       M.render();
       return;
     }
   }
+  M.announce(M.state.mode === 'ai' && fin.winner === 0 ? M.L.winYou : (M.state.players[fin.winner] ? M.L.winOther(M.escapeHtml(M.state.players[fin.winner].name)) : M.L.winTie));
+  M.vibrate([40, 60, 40]);
   M.playSound(fin.winner === 1 && M.state.mode === 'ai' ? 'lose' : 'win');
   M.render();
   if (!M.reducedMotion()) {
@@ -902,97 +719,17 @@ M.completeFinal = function () {
   }
 };
 
-/* ---------- confetti ---------- */
-M.clearConfetti = function () {
-  if (M.confettiRaf) cancelAnimationFrame(M.confettiRaf);
-  M.confettiRaf = 0;
-  if (M.confettiCanvas) {
-    M.confettiCanvas.remove();
-    M.confettiCanvas = null;
-  }
-};
-
-M.launchConfetti = function (winnerIdx = 0) {
-  M.clearConfetti();
-  const canvas = document.createElement('canvas');
-  canvas.className = 'confetti-canvas';
-  document.body.appendChild(canvas);
-  M.confettiCanvas = canvas;
-  const ctx = canvas.getContext('2d');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const W = canvas.width = window.innerWidth * dpr;
-  const H = canvas.height = window.innerHeight * dpr;
-  canvas.style.width = window.innerWidth + 'px';
-  canvas.style.height = window.innerHeight + 'px';
-
-  /* Colour the shower with the winner's own trophies and scatter their avatar. */
-  const wonColors = [];
-  if (M.state.final) {
-    M.state.final.trophies.forEach(t => {
-      if (t.winner === winnerIdx && !t.stolen) {
-        const f = M.FAMILIES[t.family];
-        wonColors.push(f.c1, f.c2);
-      }
-    });
-  }
-  const fallback = winnerIdx === 1
-    ? ['#9D8DF1', '#6C5CE7', '#FF8FC7', '#7FE0EF']
-    : ['#FFC93C', '#FFA76B', '#6BD3A0', '#7FE0EF'];
-  const colors = wonColors.length ? wonColors : fallback;
-  const winner = M.state.players[winnerIdx] || M.state.players[0];
-  const symbols = [winner.avatar, '★', '🏆'];
-
-  const parts = Array.from({ length: 160 }, (_, i) => ({
-    x: Math.random() * W,
-    y: -20 * dpr - Math.random() * H * 0.3,
-    vx: (Math.random() - .5) * 2 * dpr,
-    vy: (2 + Math.random() * 3) * dpr,
-    size: (5 + Math.random() * 7) * dpr,
-    rot: Math.random() * Math.PI,
-    vr: (Math.random() - .5) * .2,
-    color: colors[Math.floor(Math.random() * colors.length)],
-    shape: i < 24 ? 'symbol' : (Math.random() < .3 ? 'circle' : 'rect'),
-    symbol: symbols[Math.floor(Math.random() * symbols.length)],
-  }));
-  const start = performance.now();
-  function frame(now) {
-    /* A newer shower may have replaced this canvas: stop quietly. */
-    if (canvas !== M.confettiCanvas) return;
-    ctx.clearRect(0, 0, W, H);
-    for (const p of parts) {
-      p.x += p.vx; p.y += p.vy; p.vy += .04 * dpr; p.rot += p.vr;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      if (p.shape === 'symbol') {
-        ctx.font = `${p.size * 1.8}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(p.symbol, 0, 0);
-      } else {
-        ctx.fillStyle = p.color;
-        if (p.shape === 'circle') {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * .6);
-        }
-      }
-      ctx.restore();
-    }
-    if (now - start < 5000) M.confettiRaf = requestAnimationFrame(frame);
-    else M.clearConfetti();
-  }
-  M.confettiRaf = requestAnimationFrame(frame);
-};
-
 /* ============================================================
    Events
    ============================================================ */
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
-  if (!el) return;
+  const menuWasOpenOutside = M.state.langMenuOpen && !(e.target.closest && e.target.closest('.lang-wrap'));
+  if (menuWasOpenOutside) M.state.langMenuOpen = false;
+  if (!el) {
+    if (menuWasOpenOutside) { M._noFocusRestore = true; M.render(); }
+    return;
+  }
   M.ensureAudio();
   switch (el.dataset.action) {
     case 'start':
@@ -1009,6 +746,7 @@ document.addEventListener('click', (e) => {
       if (M.state.final) {
         M.state.final.winner = Number(el.dataset.player);
         M.state.tieChoice = false;
+        M.announce(M.state.mode === 'ai' && M.state.final.winner === 0 ? M.L.winYou : M.L.winOther(M.escapeHtml(M.state.players[M.state.final.winner].name)));
         M.playSound(M.state.mode === 'ai' && M.state.final.winner === 1 ? 'lose' : 'win');
         M.render();
         if (!M.reducedMotion()) M.launchConfetti(M.state.final.winner);
@@ -1041,8 +779,14 @@ document.addEventListener('click', (e) => {
       if (M.state.sound) M.playSound('draw');
       M.render();
       break;
-    case 'lang':
-      M.setLang(M.nextLang());
+    case 'lang-menu':
+      M.state.langMenuOpen = !M.state.langMenuOpen;
+      M.render();
+      break;
+    case 'lang-set':
+      M.state.langMenuOpen = false;
+      M.setLang(el.dataset.lang);
+      M.focusFirst('[data-action="lang-menu"]');
       break;
     case 'home':
       M.goHome();
@@ -1061,6 +805,10 @@ document.addEventListener('click', (e) => {
       M.newGame(M.state.mode);
       M.focusGame();
       break;
+  }
+  if (menuWasOpenOutside && (el.dataset.action === 'family' || el.dataset.action === 'stop')) {
+    M._noFocusRestore = true;
+    M.render();
   }
 });
 
@@ -1088,6 +836,11 @@ document.addEventListener('keydown', (e) => {
     M.resumeAI();
     M.render();
     M.focusBack();
+  } else if (e.key === 'Escape' && M.state.langMenuOpen) {
+    M.state.langMenuOpen = false;
+    M._noFocusRestore = true;
+    M.render();
+    M.focusFirst('[data-action="lang-menu"]');
   }
 });
 
@@ -1122,6 +875,7 @@ M.goHome = function () {
   M.state.startChoice = false;
   M.state.tieChoice = false;
   M.state.coach = null;
+  M.state.langMenuOpen = false;
   M.render();
 };
 
@@ -1132,33 +886,6 @@ const savedPrefs = M.loadPrefs();
 if (typeof savedPrefs.sound === 'boolean') M.state.sound = savedPrefs.sound;
 M.setLang(M.LOCALES[savedPrefs.lang] ? savedPrefs.lang : 'en');
 
-/* Backwards-compatible flat globals for the node --test harness. */
-const state = M.state,
-  FAMILIES = M.FAMILIES,
-  FAMILY_KEYS = M.FAMILY_KEYS,
-  LOCALES = M.LOCALES,
-  buildDeck = M.buildDeck,
-  countCollection = M.countCollection,
-  shuffle = M.shuffle,
-  finishGame = M.finishGame,
-  completeFinal = M.completeFinal,
-  applySteal = M.applySteal,
-  newGame = M.newGame,
-  drawFromPile = M.drawFromPile,
-  chooseSide = M.chooseSide,
-  goHome = M.goHome,
-  setLang = M.setLang,
-  nextLang = M.nextLang,
-  render = M.render,
-  reducedMotion = M.reducedMotion,
-  flyCard = M.flyCard,
-  clearFlyers = M.clearFlyers,
-  flyingCards = M.flyingCards,
-  clearConfetti = M.clearConfetti,
-  launchConfetti = M.launchConfetti,
-  captureViewState = M.captureViewState,
-  restoreViewState = M.restoreViewState,
-  lang = M.lang,
-  L = M.L;
+/* Tests access everything via window.Mimo (see tests/helpers.js). */
 
 window.__mimoBooted = true;

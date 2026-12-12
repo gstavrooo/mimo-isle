@@ -1,6 +1,5 @@
 'use strict';
-
-let uid = 0;
+/* SPDX-License-Identifier: GPL-3.0-or-later (code); generated artwork is CC BY-SA 4.0 — see LICENSES.md */
 
 /* ============================================================
    Art
@@ -68,11 +67,19 @@ function familyMark(family) {
   return '';
 }
 
+const mimoCache = new Map();
+
+/* Artwork is memoised per family/legendary. Gradient ids are deterministic per
+   family (mg-<family> / glow-<family>): duplicate ids in one document all carry
+   the identical definition, so url(#…) references still resolve correctly even
+   when the same cached string is rendered several times. */
 M.mimoSVG = function (family, legendary = false) {
+  const cacheKey = family + '|' + (legendary ? 'l' : 'n');
+  if (mimoCache.has(cacheKey)) return mimoCache.get(cacheKey);
   const f = M.FAMILIES[family];
-  const gid = 'mg' + (uid++);
-  const glowId = 'glow' + uid;
-  return `<svg viewBox="0 0 120 120" class="mimo-art" aria-hidden="true">
+  const gid = 'mg-' + family;
+  const glowId = 'glow-' + family;
+  const html = `<svg viewBox="0 0 120 120" class="mimo-art" aria-hidden="true">
     <defs>
       <radialGradient id="${gid}" cx="40%" cy="30%" r="75%">
         <stop offset="0%" stop-color="#fff" stop-opacity=".55"/>
@@ -114,16 +121,21 @@ M.mimoSVG = function (family, legendary = false) {
       </g>
     </g>` : ''}
   </svg>`;
+  mimoCache.set(cacheKey, html);
+  return html;
 }
 
+let spiderCache = null;
+
 M.spiderSVG = function () {
+  if (spiderCache) return spiderCache;
   const legs = [
     'M44 62 Q24 56 16 38', 'M42 70 Q20 70 10 56',
     'M42 78 Q20 86 12 100', 'M46 86 Q30 98 28 110',
     'M76 62 Q96 56 104 38', 'M78 70 Q100 70 110 56',
     'M78 78 Q100 86 108 100', 'M74 86 Q90 98 92 110',
   ];
-  return `<svg viewBox="0 0 120 120" class="spider-art" aria-hidden="true">
+  const html = `<svg viewBox="0 0 120 120" class="spider-art" aria-hidden="true">
     <g fill="none" stroke="#3A2A4D" stroke-width="7" stroke-linecap="round">
       ${legs.map(d => `<path d="${d}"/>`).join('')}
     </g>
@@ -140,6 +152,8 @@ M.spiderSVG = function () {
     <path d="M55 57 Q60 61 65 57" stroke="#2B1F3D" stroke-width="2" fill="none" stroke-linecap="round"/>
     <path d="M52 60 l-3 7 M68 60 l3 7" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
   </svg>`;
+  spiderCache = html;
+  return html;
 }
 
 /* ============================================================

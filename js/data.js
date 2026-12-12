@@ -1,4 +1,5 @@
 'use strict';
+/* SPDX-License-Identifier: GPL-3.0-or-later (logic); locale text is CC BY-SA 4.0 — see LICENSES.md */
 
 /* Mimo namespace – all shared state and helpers live under window.Mimo. */
 window.Mimo = window.Mimo || {};
@@ -36,6 +37,7 @@ M.LOCALES = {
     startFoot: '2 players · ages 4+ · about 10 minutes',
     startCredit: 'Inspired by Mooki Island by Florian Sirieix · Code GPL-3.0 · Art & text CC BY-SA 4.0',
     langNames: { en: 'English', de: 'German', fr: 'French' },
+    langMenu: 'Language',
     soundTitle: 'Sound on/off',
     langTitle: (next) => `Switch to ${M.L.langNames[next]}`,
     rulesTitle: 'How to play',
@@ -47,7 +49,7 @@ M.LOCALES = {
     chooseSideBanner: 'Pick a side',
     thinking: (n) => `${n} is thinking…`,
     pickPile: 'Pick a pile',
-    destTo: (n) => n === L.names.you ? 'To you' : `To ${n}`,
+    destTo: (n, isYou) => isYou ? 'To you' : `To ${n}`,
     barLabel: (fam, n0, a, n1, b) => `${fam}: ${n0} ${a}, ${n1} ${b}`,
     choiceTitle: 'Pick a side',
     choiceThinking: (n) => `${n} is choosing…`,
@@ -108,6 +110,7 @@ M.LOCALES = {
     startFoot: '2 Spieler · ab 4 Jahren · ca. 10 Minuten',
     startCredit: 'Inspiriert von Mooki Island von Florian Sirieix · Code GPL-3.0 · Grafik & Text CC BY-SA 4.0',
     langNames: { en: 'Englisch', de: 'Deutsch', fr: 'Französisch' },
+    langMenu: 'Sprache',
     soundTitle: 'Ton an/aus',
     langTitle: (next) => `Zu ${M.L.langNames[next]} wechseln`,
     rulesTitle: 'Spielregeln',
@@ -119,7 +122,7 @@ M.LOCALES = {
     chooseSideBanner: 'Wähle eine Seite',
     thinking: (n) => `${n} überlegt…`,
     pickPile: 'Wähle einen Stapel',
-    destTo: (n) => n === L.names.you ? 'Zu dir' : `Zu ${n}`,
+    destTo: (n, isYou) => isYou ? 'Zu dir' : `Zu ${n}`,
     barLabel: (fam, n0, a, n1, b) => `${fam}: ${n0} ${a}, ${n1} ${b}`,
     choiceTitle: 'Wähle eine Seite',
     choiceThinking: (n) => `${n} wählt…`,
@@ -131,8 +134,8 @@ M.LOCALES = {
     stolenTag: '🕷️ gestohlen!',
     spiderCounts: (p0, c0, p1, c1) => `🕷️ Spinnen: ${p0} ${c0} · ${p1} ${c1}`,
     spiderNobody: ' – niemand verliert eine Trophäe',
-    spiderGaveBack: (n, icon, fam) => ` – ${n} ${n === 'Du' ? 'gabst' : 'gab'} ${icon} ${fam} zurück`,
-    spiderNoTrophy: (n) => ` – ${n} ${n === 'Du' ? 'hattest' : 'hatte'} keine Trophäe zu verlieren`,
+    spiderGaveBack: (n, icon, fam, isYou) => ` – ${n} ${isYou ? 'gabst' : 'gab'} ${icon} ${fam} zurück`,
+    spiderNoTrophy: (n, isYou) => ` – ${n} ${isYou ? 'hattest' : 'hatte'} keine Trophäe zu verlieren`,
     winTie: 'Gleichstand! 🤝',
     winYou: 'Du gewinnst! 🎉',
     winOther: (n) => `${n} gewinnt! 🎉`,
@@ -180,6 +183,7 @@ M.LOCALES = {
     startFoot: '2 joueurs · dès 4 ans · environ 10 minutes',
     startCredit: 'Inspiré de Mooki Island de Florian Sirieix · Code GPL-3.0 · Illustrations & textes CC BY-SA 4.0',
     langNames: { en: 'anglais', de: 'allemand', fr: 'français' },
+    langMenu: 'Langue',
     soundTitle: 'Son on/off',
     langTitle: (next) => `Passer ${next === 'fr' ? 'au' : 'à l’'}${M.L.langNames[next]}`,
     rulesTitle: 'Comment jouer',
@@ -191,7 +195,7 @@ M.LOCALES = {
     chooseSideBanner: 'Choisis un côté',
     thinking: (n) => `${n} réfléchit…`,
     pickPile: 'Choisis un paquet',
-    destTo: (n) => n === L.names.you ? 'Chez toi' : `Chez ${n}`,
+    destTo: (n, isYou) => isYou ? 'Chez toi' : `Chez ${n}`,
     barLabel: (fam, n0, a, n1, b) => `${fam} : ${n0} ${a}, ${n1} ${b}`,
     choiceTitle: 'Choisis un côté',
     choiceThinking: (n) => `${n} choisit…`,
@@ -203,8 +207,8 @@ M.LOCALES = {
     stolenTag: '🕷️ volé !',
     spiderCounts: (p0, c0, p1, c1) => `🕷️ Araignées : ${p0} ${c0} · ${p1} ${c1}`,
     spiderNobody: ' – personne ne perd de Trophée',
-    spiderGaveBack: (n, icon, fam) => ` – ${n} ${n === 'Toi' ? 'as' : 'a'} remis ${icon} ${fam} dans la boîte`,
-    spiderNoTrophy: (n) => ` – ${n} ${n === 'Toi' ? 'n’avais' : 'n’avait'} aucun Trophée à perdre`,
+    spiderGaveBack: (n, icon, fam, isYou) => ` – ${n} ${isYou ? 'as' : 'a'} remis ${icon} ${fam} dans la boîte`,
+    spiderNoTrophy: (n, isYou) => ` – ${n} ${isYou ? 'n’avais' : 'n’avait'} aucun Trophée à perdre`,
     winTie: 'Égalité ! 🤝',
     winYou: 'Tu gagnes ! 🎉',
     winOther: (n) => `${n} gagne ! 🎉`,
@@ -242,6 +246,8 @@ M.LOCALES = {
 M.lang = 'en';
 M.L = M.LOCALES.en;
 M.LANG_CYCLE = ['en', 'de', 'fr'];
+/* Language names in their own language (endonyms), for the language menu. */
+M.LANG_ENDONYMS = { en: 'English', de: 'Deutsch', fr: 'Français' };
 
 M.nextLang = function () {
   return M.LANG_CYCLE[(M.LANG_CYCLE.indexOf(M.lang) + 1) % M.LANG_CYCLE.length];
@@ -250,5 +256,13 @@ M.nextLang = function () {
 /* Localized family name for display. FAMILIES keeps the canonical English name;
    never mutate it on language switch. */
 M.familyName = function (key) {
-  return (M.L && M.L.families && M.L.families[key]) || M.FAMILIES[key].name;
+  if (M.L && M.L.families && M.L.families[key]) return M.L.families[key];
+  return (M.FAMILIES[key] && M.FAMILIES[key].name) || key;
+};
+
+/* Escape a plain-text value before interpolating it into innerHTML templates.
+   Locale strings are trusted constants and may contain intentional <b> markup;
+   player names are not markup and always go through this. */
+M.escapeHtml = function (s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 };
