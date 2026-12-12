@@ -2,3 +2,6 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+# Local-only agent instructions; never committed or uploaded.
+/AGENTS.md
+/agents.md
