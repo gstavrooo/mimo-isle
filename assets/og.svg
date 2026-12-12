@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="og-title og-desc">
+  <title id="og-title">Mimo Isle</title>
+  <desc id="og-desc">Mimo Isle – A card game for little island explorers</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#86E7D6"/>
+      <stop offset="100%" stop-color="#0B80A7"/>
+    </linearGradient>
+    <radialGradient id="sand" cx="50%" cy="0%" r="100%">
+      <stop offset="0%" stop-color="#FFF0B8"/>
+      <stop offset="55%" stop-color="#F7D584"/>
+      <stop offset="100%" stop-color="#E9B95F"/>
+    </radialGradient>
+    <radialGradient id="g" cx="40%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".55"/>
+      <stop offset="45%" stop-color="#6BD3A0"/>
+      <stop offset="100%" stop-color="#2E9E6B"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+
+  <!-- soft clouds / bubbles -->
+  <g fill="#ffffff" opacity=".35">
+    <ellipse cx="150" cy="92" rx="72" ry="22"/>
+    <ellipse cx="210" cy="78" rx="52" ry="18"/>
+    <ellipse cx="1020" cy="72" rx="64" ry="20"/>
+    <ellipse cx="1072" cy="58" rx="42" ry="15"/>
+  </g>
+  <g fill="#ffffff" opacity=".5">
+    <circle cx="690" cy="118" r="7"/>
+    <circle cx="728" cy="88" r="5"/>
+    <circle cx="96" cy="330" r="6"/>
+    <circle cx="1120" cy="250" r="6"/>
+    <circle cx="1160" cy="190" r="4"/>
+  </g>
+
+  <!-- sand island -->
+  <ellipse cx="600" cy="592" rx="560" ry="112" fill="url(#sand)"/>
+  <ellipse cx="600" cy="578" rx="520" ry="96" fill="#FFF6D8" opacity=".45"/>
+
+  <!-- soft shadow under Mimo -->
+  <ellipse cx="984" cy="534" rx="78" ry="15" fill="#0B5568" opacity=".22"/>
+
+  <!-- Mimo, scaled up from assets/favicon.svg -->
+  <g transform="translate(810 235) scale(2.9)">
+    <path d="M33 40 Q12 30 24 10 Q44 20 41 37 Z" fill="#2E9E6B"/>
+    <path d="M87 40 Q108 30 96 10 Q76 20 79 37 Z" fill="#2E9E6B"/>
+    <path d="M60 26 C86 26 99 46 99 68 C99 90 83 102 60 102 C37 102 21 90 21 68 C21 46 34 26 60 26 Z" fill="url(#g)"/>
+    <g opacity=".95">
+      <path d="M60 40 Q70 46 60 53 Q50 46 60 40 Z" fill="#D8FFE9"/>
+      <path d="M60 42 v9" stroke="#7BD3A6" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <ellipse cx="45" cy="69" rx="7" ry="8" fill="#ffffff"/>
+    <ellipse cx="75" cy="69" rx="7" ry="8" fill="#ffffff"/>
+    <circle cx="46" cy="70" r="4.5" fill="#332A4A"/>
+    <circle cx="74" cy="70" r="4.5" fill="#332A4A"/>
+    <circle cx="47.5" cy="68.3" r="1.6" fill="#ffffff"/>
+    <circle cx="75.5" cy="68.3" r="1.6" fill="#ffffff"/>
+    <ellipse cx="33" cy="80" rx="6" ry="4" fill="#FF9EB8" opacity=".55"/>
+    <ellipse cx="87" cy="80" rx="6" ry="4" fill="#FF9EB8" opacity=".55"/>
+    <path d="M53 81 Q60 88 67 81" stroke="#4A3350" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- title + subtitle -->
+  <text x="84" y="252" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="110" font-weight="900" fill="none" stroke="#12707A" stroke-width="14" stroke-linejoin="round" paint-order="stroke" letter-spacing="1">Mimo Isle</text>
+  <text x="84" y="252" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="110" font-weight="900" fill="#ffffff" letter-spacing="1">Mimo Isle</text>
+  <text x="90" y="318" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="37" font-weight="700" fill="#ffffff">A card game for little island explorers</text>
+</svg>

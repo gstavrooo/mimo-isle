@@ -1,8 +1,20 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Mimo Isle – a fan-made kids' card game for ages 4+. Play vs the Mimo Bot or with a friend, in English, German or French.">
+<meta name="theme-color" content="#45CDD2">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mimo Isle">
+<meta property="og:description" content="Mimo Isle – a fan-made kids' card game for ages 4+. Play vs the Mimo Bot or with a friend, in English, German or French.">
+<meta property="og:url" content="https://gstavrooo.github.io/mimo-isle/">
+<meta property="og:image" content="https://gstavrooo.github.io/mimo-isle/assets/og.svg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Mimo Isle">
+<meta name="twitter:description" content="Mimo Isle – a fan-made kids' card game for ages 4+. Play vs the Mimo Bot or with a friend, in English, German or French.">
+<meta name="twitter:image" content="https://gstavrooo.github.io/mimo-isle/assets/og.svg">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <title>Mimo Isle – a card game for little island explorers</title>
 <link rel="stylesheet" href="css/styles.css">
@@ -15,6 +27,8 @@
 </head>
 <body>
 <div id="app"></div>
+<div id="sr-live" class="visually-hidden" role="status" aria-live="polite"></div>
+<noscript><p>Mimo Isle needs JavaScript to play. Please enable JavaScript and reload this page.</p></noscript>
 <div id="boot-error"><div>
   <h1>Game files could not load</h1>
   <p>If you opened this file directly, your browser is blocking the local
@@ -24,13 +38,23 @@
 </div></div>
 <script src="js/data.js"></script>
 <script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/fx.js"></script>
 <script src="js/game.js"></script>
 <script>
-setTimeout(function () {
-  if (!window.__mimoBooted) {
-    document.getElementById('boot-error').style.display = 'grid';
-  }
-}, 1200);
+(function () {
+  var bootError = document.getElementById('boot-error');
+  var start = Date.now();
+  var timer = setInterval(function () {
+    if (window.__mimoBooted) {
+      bootError.style.display = 'none';
+      clearInterval(timer);
+    } else if (Date.now() - start >= 3000) {
+      bootError.style.display = 'grid';
+    }
+  }, 100);
+})();
 </script>
 </body>
 </html>
