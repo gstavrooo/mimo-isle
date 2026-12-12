@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* ============================================================
    Mimo Isle – single file browser game
    ============================================================ */
@@ -6,7 +7,7 @@
   --ink-soft: #3A3350;
   --teal-ink: #0F3D40;
   --paper: #FFFDF6;
-  --font: 'Baloo 2', 'Comic Sans MS', 'Chalkboard SE', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  --font: 'Comic Sans MS', 'Chalkboard SE', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
   --gold: #F2B705;
   --sand: #FFF3CE;
   --sand-hi: #FFF9E6;
@@ -30,6 +31,12 @@ button { font-family: inherit; }
 h1, h2, h3 { margin: 0; line-height: 1.1; }
 p { margin: 0; }
 #app { position: relative; z-index: 1; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%);
+  white-space: nowrap; border: 0;
+}
 
 /* ---------- layout ---------- */
 .screen {
@@ -85,6 +92,22 @@ p { margin: 0; }
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   flex: none; font-size: 1rem; font-weight: 900; letter-spacing: .3px; white-space: nowrap;
 }
+.lang-wrap { position: relative; display: inline-flex; }
+.lang-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+  display: flex; flex-direction: column; min-width: 150px; padding: 6px;
+  background: #FFF9E6;
+  border: 2px solid #EFD188;
+  border-radius: 16px; box-shadow: 0 10px 24px rgba(10,50,60,.25);
+}
+.lang-opt {
+  border: 0; background: transparent; font-family: inherit; color: var(--ink);
+  padding: 10px 12px; border-radius: 10px; font-weight: 800;
+  text-align: left; cursor: pointer;
+}
+.lang-opt:hover { background: rgba(43,35,64,.06); }
+.lang-opt[aria-checked="true"] { background: #FFE8B0; }
+.lang-opt:focus-visible { outline: 3px solid #1B7A72; outline-offset: 2px; }
 
 /* ---------- buttons ---------- */
 .btn {
@@ -126,9 +149,8 @@ p { margin: 0; }
   display: flex; align-items: center; gap: 4px; background: rgba(255,249,230,.96);
   border: 2px solid var(--sand-edge); border-radius: 999px; padding: 4px 10px 4px 7px;
   font-weight: 800; font-size: .95rem; color: var(--ink); box-shadow: 0 3px 0 rgba(20,80,90,.14);
-  font-family: inherit; cursor: pointer;
+  font-family: inherit; cursor: default;
 }
-.trophy:active { transform: translateY(1px); }
 .trophy .t-stars { color: #7A5200; font-size: .75rem; letter-spacing: -.04em; }
 
 /* ---------- board ---------- */
@@ -301,6 +323,7 @@ p { margin: 0; }
   transform-origin: 50% 50%; animation: fingerSwing 2.4s ease-in-out infinite;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,.25)); user-select: none;
 }
+.picker-cake { font-size: 2.6rem; text-align: center; line-height: 1; margin-top: 6px; }
 /* First game only: dim everything but the cards and show a bigger finger. */
 .game-screen.onboard .player-panel:not(.active) { opacity: .35; filter: saturate(.6); }
 .game-screen.onboard .trophy, .game-screen.onboard .icon-btn { opacity: .5; }
@@ -350,10 +373,16 @@ p { margin: 0; }
 .fh-crown {
   font-size: 3.2rem; line-height: 1;
   transform: rotate(12deg) translateY(8px); filter: drop-shadow(0 3px 4px rgba(90,60,0,.3));
+  animation: crownIn .5s cubic-bezier(.2,1.6,.4,1) both; animation-delay: 350ms;
 }
 .cmp-list { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
-.cmp-row { padding: 8px 10px; border-radius: 14px; background: rgba(43,35,64,.05); }
-.cmp-row.stolen { opacity: .6; }
+.cmp-row {
+  padding: 8px 10px; border-radius: 14px; background: rgba(43,35,64,.05);
+  --row-op: 1;
+  animation: rowIn .45s cubic-bezier(.2,1.4,.5,1) both;
+  animation-delay: calc(var(--i, 0) * 130ms + 100ms);
+}
+.cmp-row.stolen { opacity: .6; --row-op: .6; }
 .cmp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .cmp-fam { display: flex; align-items: center; gap: 5px; font-weight: 900; font-size: 1.125rem; }
 .cmp-badge {
@@ -375,18 +404,11 @@ p { margin: 0; }
 .cmp-side.p1 { color: var(--p1); }
 .cmp-side.win { background: #FFF; border-color: var(--c1); box-shadow: 0 2px 0 rgba(43,35,64,.12); }
 .cmp-av { font-size: 1.4rem; line-height: 1; }
-.cmp-cup { font-size: 1rem; line-height: 1; }
-.cmp-row {
-  --row-op: 1;
-  animation: rowIn .45s cubic-bezier(.2,1.4,.5,1) both;
-  animation-delay: calc(var(--i, 0) * 130ms + 100ms);
-}
-.cmp-row.stolen { --row-op: .6; }
 .cmp-cup {
+  font-size: 1rem; line-height: 1;
   animation: cupIn .45s cubic-bezier(.2,1.6,.4,1) both;
   animation-delay: calc(var(--i, 0) * 130ms + 420ms);
 }
-.fh-crown { animation: crownIn .5s cubic-bezier(.2,1.6,.4,1) both; animation-delay: 350ms; }
 @keyframes rowIn { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: var(--row-op, 1); transform: none; } }
 @keyframes cupIn { from { opacity: 0; transform: scale(0) rotate(-30deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
 @keyframes crownIn {
@@ -552,7 +574,7 @@ p { margin: 0; }
 
 /* Clear keyboard focus so a tapped/tabbed control is always easy to spot. */
 .btn:focus-visible, .icon-btn:focus-visible, .draw-pile:focus-visible,
-.steal-trophy:focus-visible, .player-choice:focus-visible, .trophy:focus-visible {
+.steal-trophy:focus-visible, .player-choice:focus-visible {
   outline: 3px solid #1B7A72; outline-offset: 3px;
 }
 
