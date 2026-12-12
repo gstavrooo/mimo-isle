@@ -427,22 +427,17 @@ p { margin: 0; }
 .cmp-av { font-size: 1.4rem; line-height: 1; }
 .cmp-cup {
   font-size: 1.15rem; line-height: 1;
-  animation: cupIn .45s cubic-bezier(.2,1.6,.4,1) both, trophyBob 1.8s ease-in-out infinite;
-  animation-delay: calc(var(--i, 0) * 130ms + 420ms), calc(var(--i, 0) * 130ms + 900ms);
-}
-/* A stolen trophy keeps its entrance pop but stays grey and still. */
-.cmp-row.stolen .cmp-cup {
-  filter: grayscale(.7);
   animation: cupIn .45s cubic-bezier(.2,1.6,.4,1) both;
   animation-delay: calc(var(--i, 0) * 130ms + 420ms);
 }
+/* A stolen trophy stays grey (and, like all small row cups, still after its pop). */
+.cmp-row.stolen .cmp-cup { filter: grayscale(.7); }
 @keyframes rowIn { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: var(--row-op, 1); transform: none; } }
 @keyframes cupIn { from { opacity: 0; transform: scale(0) rotate(-30deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
 @keyframes crownIn {
   from { opacity: 0; transform: rotate(-20deg) translateY(8px) scale(.4); }
   to { opacity: 1; transform: rotate(12deg) translateY(8px) scale(1); }
 }
-@keyframes trophyBob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-3px) rotate(4deg); } }
 @keyframes crownBob { 0%,100% { transform: rotate(12deg) translateY(8px); } 50% { transform: rotate(17deg) translateY(4px); } }
 .cmp-minis { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; min-height: 24px; }
 .cmp-mini-side { display: flex; flex-wrap: wrap; gap: 1px; align-content: flex-start; max-width: 49%; }

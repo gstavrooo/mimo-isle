@@ -353,11 +353,12 @@ test('trophy screen shows one mini mimo per collected mimo per family', () => {
   assert.ok(!html.includes('🎉'), 'end screen must not contain the celebration emoji');
 });
 
-test('trophy and crown animations are defined in styles.css', () => {
+test('only the big crown loops; small row trophies are not bob-animated', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'styles.css'), 'utf8');
-  assert.ok(css.includes('@keyframes trophyBob'), 'trophy bob keyframes missing');
   assert.ok(css.includes('@keyframes crownBob'), 'crown bob keyframes missing');
-  assert.ok(css.includes('.cmp-row.stolen .cmp-cup'), 'stolen trophy must stay still/grey');
+  assert.ok(!css.includes('trophyBob'), 'small row trophies must not loop-animate');
+  assert.ok(css.includes('.cmp-row.stolen .cmp-cup'), 'stolen trophy rule missing');
+  assert.ok(css.includes('grayscale(.7)'), 'stolen trophy must be greyscale');
 });
