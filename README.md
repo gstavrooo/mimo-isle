@@ -19,8 +19,9 @@ screen. In that case run `python3 -m http.server` in this folder and open
 - **Play vs Mimo Bot** – against the computer
 - **2 Players** – two people on the same device
 - Works on desktop and mobile (responsive layout, touch-friendly buttons)
-- Switch language with the **🌐 EN/DE/FR** button (it shows the current
-  language) and toggle sound next to it; the choice is remembered on your device.
+- Switch language with the **🌐** button (it shows the current language): a
+  menu lists **English · Deutsch · Français** to pick directly. Toggle sound
+  next to it; the choice is remembered on your device.
 - Open the picture-first rules with 📖 and close them with **Got it!** or
   **Esc**. The bot pauses while the rules are open.
 - In 2-player mode the younger player starts. If the final star count is tied,
@@ -44,7 +45,13 @@ screen. In that case run `python3 -m http.server` in this folder and open
 - Cards animate from the pile to the choice and on to the player's collection
   (disabled automatically when the system asks for reduced motion)
 - End-screen comparison bars per family, with the trophy winner highlighted
-- Sound effects (toggle on/off), with the setting remembered
+- Sound effects (toggle on/off), with the setting remembered; on supported
+  devices a short vibration marks a spider, a legendary Mimo and the win
+  (off when sound is off)
+- The bot judges the visible top card of each draw pile when choosing a pile
+  (simple games stay simple: close calls are a coin flip)
+- Screen-reader announcements for choice outcomes and the winner, via a
+  persistent live region
 - Larger text (16px minimum instructional text on mobile, 18px on desktop),
   higher contrast and tap targets aimed at pre-readers; keyboard focus is
   visible, and dialogs move focus inside and keep Tab within them
@@ -82,9 +89,14 @@ Family names in the localised versions:
 mimo-isle/
 ├── index.html          # markup and script includes
 ├── css/styles.css      # all styles
-├── js/data.js          # families, locales, language cycle
-├── js/art.js           # inline SVG character/card art and card markup
+├── js/data.js          # families, locales, language cycle/menu names
+├── js/art.js           # inline SVG character/card art and card markup (memoised)
+├── js/audio.js         # Web Audio sound effects
+├── js/ai.js            # bot scheduling and pile/side choices
+├── js/fx.js            # card flight/landing, confetti, vibration, announcements
 ├── js/game.js          # state, rendering, rules and events
+├── .github/workflows/  # CI: node --test on Node 20/22/24
+├── CONTRIBUTING.md     # invariants (no build/deps/modules) and how to test
 ├── assets/favicon.svg
 ├── tests/               # node --test suite (game rules, branding)
 ├── LICENSE              # GPL-3.0 full text (code)
@@ -115,6 +127,9 @@ works in a project subfolder.
 - No external libraries or fonts; the game makes no external network requests
 - Sound is generated with the Web Audio API
 - No tracking, no ads; works offline once the files are available
+- Intentionally zero-infra: no build step, dependencies, service worker or
+  PWA manifest. Classic scripts (loaded in the order above) are what keeps
+  double-clicking `index.html` (`file://`) working
 
 ## Credits
 
