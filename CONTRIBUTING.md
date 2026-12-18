@@ -90,7 +90,11 @@ The game ships in English, German and French (`M.LOCALES` in `js/data.js`).
   turns greyscale). `.cmp-minis` strips render the
   *physical* collected Mimo per player/family (legendary = one crowned
   figure, class `legend`) — the adjacent numbers/bars stay the weighted
-  trophy score, so the two can differ by design.
+  trophy score, so the two can differ by design. Pre-reader visuals are
+  decorative (`aria-hidden`): the hero shows a fixed 15-star meter and the
+  family cups won (stolen ones greyed with a spider), rows mark winner/loser
+  and add `=` for ties, and a spider summary shows owned-spider pips plus the
+  thief/steal or no-thief event; the readable `.spider-line` stays present.
 
 ## Bot difficulty
 

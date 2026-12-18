@@ -428,26 +428,31 @@ M.endScreenHTML = function () {
   const fin = M.state.final;
   const ordered = [...fin.trophies].sort((a, b) =>
     M.FAMILY_ORDER.indexOf(a.family) - M.FAMILY_ORDER.indexOf(b.family));
+  const spiderSVG = M.spiderSVG();
+  const maxStars = M.FAMILY_KEYS.reduce((n, k) => n + M.FAMILIES[k].star, 0);
   /* Actual collected Mimos per player/family, shown as mini figures under each
      family's duel bar. Physical cards (a legendary is one crowned figure);
      the neighbouring number/bar remain the weighted trophy score. */
   const miniMimos = (idx, fam) => M.state.players[idx].collection
     .filter(s => s.kind === 'mimo' && s.family === fam)
     .map(s => `<span class="cmp-mini${s.legendary ? ' legend' : ''}">${M.mimoSVG(fam, !!s.legendary)}</span>`).join('');
+  const spiderPips = n => Array.from({ length: n }, () =>
+    `<span class="spider-pip">${spiderSVG}</span>`).join('');
   const rows = ordered.map((t, ri) => {
     const f = M.FAMILIES[t.family];
     const name = M.familyName(t.family);
     const total = t.a + t.b;
+    const rowState = t.winner === 0 ? ' p0-won' : t.winner === 1 ? ' p1-won' : ' tied';
     const side = i => `<div class="cmp-side p${i} ${t.winner === i ? 'win' : ''}">
       <span class="cmp-av" aria-hidden="true">${M.state.players[i].avatar}</span>
       <span class="cmp-n">${i === 0 ? t.a : t.b}</span>
       ${t.winner === i ? '<span class="cmp-cup" aria-hidden="true">🏆</span>' : ''}
     </div>`;
-    return `<div class="cmp-row ${t.stolen ? 'stolen' : ''}" style="--c1:${f.c1};--c2:${f.c2};--i:${ri}">
+    return `<div class="cmp-row${rowState}${t.stolen ? ' stolen' : ''}" style="--c1:${f.c1};--c2:${f.c2};--soft:${f.soft};--i:${ri}">
       <div class="cmp-head">
         <span class="cmp-fam"><span aria-hidden="true">${f.icon}</span> ${name}</span>
         ${t.winner === null
-          ? `<span class="cmp-badge none">${M.L.tieBadge}</span>`
+          ? `<span class="cmp-badge none"><span class="cmp-eq" aria-hidden="true">=</span> <span>${M.L.tieBadge}</span></span>`
           : `<span class="cmp-badge">★${f.star}</span>`}
       </div>
       <div class="cmp-duel" role="img" aria-label="${M.L.barLabel(M.escapeHtml(name), M.escapeHtml(M.state.players[0].short), t.a, M.escapeHtml(M.state.players[1].short), t.b)}">
@@ -461,7 +466,15 @@ M.endScreenHTML = function () {
         <div class="cmp-mini-side p0">${miniMimos(0, t.family)}</div>
         <div class="cmp-mini-side p1">${miniMimos(1, t.family)}</div>
       </div>
-      ${t.stolen ? `<span class="stolen-tag">${M.L.stolenTag}</span>` : ''}
+      ${t.stolen ? `<div class="cmp-stolen">
+        <span class="stolen-picture" aria-hidden="true">
+          <span class="stolen-spider">${spiderSVG}</span>
+          <span class="stolen-cup">${f.icon}</span>
+          <span class="stolen-arrow">→</span>
+          <span class="stolen-box">📦</span>
+        </span>
+        <span class="stolen-tag">${M.L.stolenTag}</span>
+      </div>` : ''}
     </div>`;
   }).join('');
 
@@ -472,15 +485,54 @@ M.endScreenHTML = function () {
   else if (fin.stolen) spiderLine += `<span>${M.L.spiderGaveBack(thiefShort, M.FAMILIES[fin.stolen.family].icon, M.familyName(fin.stolen.family), thiefIsYou)}</span>`;
   else spiderLine += `<span>${M.L.spiderNoTrophy(thiefShort, thiefIsYou)}</span>`;
 
+  /* Visual spider story for pre-readers; the text line below stays the
+     accessible/readable explanation. */
+  let spiderEvent;
+  if (fin.thief === null) {
+    spiderEvent = '<span class="spider-eq">=</span>';
+  } else if (fin.stolen) {
+    const sf = M.FAMILIES[fin.stolen.family];
+    spiderEvent = `<span class="spider-event-spider">${spiderSVG}</span>
+      <span class="spider-event-arrow">→</span>
+      <span class="spider-event-cup" style="--c1:${sf.c1};--c2:${sf.c2};--soft:${sf.soft}">${sf.icon}</span>
+      <span class="spider-event-arrow">→</span>
+      <span class="spider-event-box">📦</span>`;
+  } else {
+    spiderEvent = `<span class="spider-event-spider">${spiderSVG}</span>
+      <span class="spider-event-arrow">→</span>
+      <span class="spider-event-empty">🏆</span>`;
+  }
+  const spiderSummary = `<div class="spider-summary${fin.thief === null ? ' no-thief' : ''}${fin.stolen ? ' has-stolen' : ''}" aria-hidden="true">
+    <div class="spider-side p0${fin.thief === 0 ? ' thief' : ''}">
+      <span class="spider-av">${M.state.players[0].avatar}</span>
+      <span class="spider-pips">${spiderPips(fin.counts[0].spiders)}</span>
+    </div>
+    <div class="spider-event">${spiderEvent}</div>
+    <div class="spider-side p1${fin.thief === 1 ? ' thief' : ''}">
+      <span class="spider-pips">${spiderPips(fin.counts[1].spiders)}</span>
+      <span class="spider-av">${M.state.players[1].avatar}</span>
+    </div>
+  </div>`;
+
   const tie = fin.winner === null && M.state.tieChoice;
-  const hero = [0, 1].map(i => `<div class="fh-player ${fin.winner === i ? 'win' : ''} ${tie ? 'tie' : ''}">
-    <span class="fh-av-wrap">
-      ${fin.winner === i ? '<span class="fh-crown" aria-hidden="true">🏆</span>' : ''}
-      <span class="fh-av" aria-hidden="true">${M.state.players[i].avatar}</span>
-    </span>
-    <span class="fh-name">${M.escapeHtml(M.state.players[i].name)}</span>
-    <span class="fh-stars">★ ${fin.stars[i]}</span>
-  </div>`).join('');
+  const hero = [0, 1].map(i => {
+    const cups = ordered.filter(t => t.winner === i).map(t => {
+      const f = M.FAMILIES[t.family];
+      return `<span class="fh-cup${t.stolen ? ' stolen' : ''}" style="--c1:${f.c1};--c2:${f.c2};--soft:${f.soft}">${f.icon}${t.stolen ? '<span class="fh-cup-spider" aria-hidden="true">🕷</span>' : ''}</span>`;
+    }).join('');
+    const meter = Array.from({ length: maxStars }, (_, si) =>
+      `<span class="fh-star${si < fin.stars[i] ? ' on' : ''}">★</span>`).join('');
+    return `<div class="fh-player p${i} ${fin.winner === i ? 'win' : fin.winner === null ? '' : 'lose'} ${tie ? 'tie' : ''}">
+      <span class="fh-av-wrap">
+        ${fin.winner === i ? '<span class="fh-crown" aria-hidden="true">🏆</span>' : ''}
+        <span class="fh-av" aria-hidden="true">${M.state.players[i].avatar}</span>
+      </span>
+      <span class="fh-name">${M.escapeHtml(M.state.players[i].name)}</span>
+      <span class="fh-meter" aria-hidden="true">${meter}</span>
+      <span class="fh-cups" aria-hidden="true">${cups}</span>
+      <span class="fh-stars">★ ${fin.stars[i]}</span>
+    </div>`;
+  }).join('');
 
   const winLine = fin.winner === null
     ? M.L.winTie
@@ -491,10 +543,11 @@ M.endScreenHTML = function () {
   return `<div class="overlay end-overlay">
     <div class="modal end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" aria-describedby="end-sub">
       <h2 id="end-title">${M.L.endTitle}</h2>
-      <div class="final-hero">${hero}</div>
+      <div class="final-hero${fin.winner !== null ? ' has-winner' : ''}">${hero}</div>
       <div class="win-line">${winLine}</div>
       <p class="modal-sub" id="end-sub">${M.L.endSub}</p>
       <div class="cmp-list">${rows}</div>
+      ${spiderSummary}
       <div class="spider-line">${spiderLine}</div>
       <div class="end-actions">
         <button class="btn" data-action="play-again">${M.L.playAgain}</button>

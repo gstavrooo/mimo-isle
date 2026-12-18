@@ -362,3 +362,86 @@ test('only the big crown loops; small row trophies are not bob-animated', () => 
   assert.ok(css.includes('.cmp-row.stolen .cmp-cup'), 'stolen trophy rule missing');
   assert.ok(css.includes('grayscale(.7)'), 'stolen trophy must be greyscale');
 });
+
+test('trophy hero marks the winner and shows readable star meter and family cups', () => {
+  const env = makeEnv();
+  const { t } = env;
+  t.newGame('local');
+  t.state.startChoice = false;
+  t.state.players[0].collection = [mimo('sun', true), mimo('moon')];
+  t.state.players[1].collection = [mimo('leaf')];
+  t.finishGame();
+  const html = appHTML(env);
+  // P0 wins sun (4) + moon (4) = 8 stars, P1 wins leaf (2) = 2 stars.
+  assert.ok(html.includes('class="final-hero has-winner"'));
+  assert.ok(html.includes('class="fh-player p0 win'));
+  assert.ok(html.includes('class="fh-player p1 lose'));
+  assert.equal(countOccurrences(html, 'class="fh-meter"'), 2);
+  assert.equal(countOccurrences(html, 'class="fh-star on"'), 10);
+  assert.equal(countOccurrences(html, 'class="fh-star"'), 20);
+  assert.equal(countOccurrences(html, 'class="fh-cup"'), 3);
+  assert.equal(countOccurrences(html, 'class="fh-cup stolen"'), 0);
+});
+
+test('spider summary shows pips, thief mark, stolen event and stolen row story', () => {
+  const env = makeEnv();
+  const { t } = env;
+  t.newGame('ai');
+  t.state.players[0].collection = [mimo('sun')];
+  t.state.players[1].collection = [mimo('moon'), spider(), spider()];
+  t.finishGame();
+  const html = appHTML(env);
+  // Bot (P1) has 2 spiders vs 0, is thief and loses its Moon trophy.
+  assert.ok(html.includes('class="spider-summary has-stolen"'));
+  assert.ok(html.includes('class="spider-side p0"'));
+  assert.ok(html.includes('class="spider-side p1 thief"'));
+  assert.equal(countOccurrences(html, 'class="spider-pip"'), 2);
+  assert.equal(countOccurrences(html, 'class="spider-event-spider"'), 1);
+  assert.equal(countOccurrences(html, 'class="spider-event-cup"'), 1);
+  assert.equal(countOccurrences(html, 'class="spider-event-box"'), 1);
+  assert.equal(countOccurrences(html, 'class="cmp-row p1-won stolen"'), 1);
+  assert.equal(countOccurrences(html, 'class="cmp-stolen"'), 1);
+  assert.equal(countOccurrences(html, 'class="stolen-spider"'), 1);
+  assert.equal(countOccurrences(html, 'class="fh-cup stolen"'), 1);
+  assert.equal(countOccurrences(html, 'class="fh-cup"'), 1);
+  assert.equal(countOccurrences(html, 'class="fh-star on"'), 4);
+});
+
+test('spider tie uses equals and no thief/steal visuals; no-trophy thief shows empty cup', () => {
+  const env = makeEnv();
+  const { t } = env;
+  t.newGame('ai');
+  t.state.players[0].collection = [mimo('shell'), spider()];
+  t.state.players[1].collection = [mimo('leaf'), spider()];
+  t.finishGame();
+  let html = appHTML(env);
+  assert.ok(html.includes('class="spider-summary no-thief"'));
+  assert.ok(!html.includes('spider-side p0 thief'));
+  assert.ok(!html.includes('spider-side p1 thief'));
+  assert.equal(countOccurrences(html, 'class="spider-eq"'), 1);
+  assert.ok(!html.includes('cmp-stolen'));
+
+  const env2 = makeEnv();
+  const t2 = env2.t;
+  t2.newGame('ai');
+  t2.state.players[0].collection = [spider(), spider()];
+  t2.state.players[1].collection = [mimo('sun')];
+  t2.finishGame();
+  html = appHTML(env2);
+  assert.ok(html.includes('class="spider-side p0 thief"'));
+  assert.equal(countOccurrences(html, 'class="spider-event-empty"'), 1);
+  assert.ok(!html.includes('class="cmp-stolen"'));
+});
+
+test('tied family rows show the equals glyph alongside the tie label', () => {
+  const env = makeEnv();
+  const { t } = env;
+  t.newGame('ai');
+  t.state.players[0].collection = [mimo('sun'), mimo('moon')];
+  t.state.players[1].collection = [mimo('sun'), mimo('moon')];
+  t.finishGame();
+  const html = appHTML(env);
+  assert.equal(countOccurrences(html, 'class="cmp-badge none"'), 5);
+  assert.equal(countOccurrences(html, 'class="cmp-eq"'), 5);
+  assert.equal(countOccurrences(html, 'class="cmp-row tied"'), 5);
+});
