@@ -361,7 +361,7 @@ M.gameScreenHTML = function () {
         ${M.turnBannerHTML()}
         <div class="pile-row">
           ${M.pileHTML(0)}
-          ${picking ? '<span class="picker-finger" aria-hidden="true">👆</span>' : ''}
+          ${picking ? '<span class="picker-finger" aria-hidden="true"><span class="pf-hand">👆</span></span>' : ''}
           ${M.pileHTML(1)}
         </div>
       </section>
@@ -393,7 +393,7 @@ M.choiceModalHTML = function () {
   return `<div class="overlay">
     <div class="modal choice-modal ${M.state.coach === 'side' ? 'onboard' : ''}" role="dialog" aria-modal="true" aria-labelledby="choice-title">
       <h2 id="choice-title">${thinking ? M.L.choiceThinking(M.escapeHtml(actor.name)) : M.L.choiceTitle}</h2>
-      <div class="choice-row ${thinking ? 'thinking' : ''}">${sides[0]}<span class="picker-finger" aria-hidden="true">👆</span>${sides[1]}</div>
+      <div class="choice-row ${thinking ? 'thinking' : ''}">${sides[0]}<span class="picker-finger" aria-hidden="true"><span class="pf-hand">👆</span></span>${sides[1]}</div>
     </div>
   </div>`;
 };
@@ -429,10 +429,9 @@ M.endScreenHTML = function () {
   const ordered = [...fin.trophies].sort((a, b) =>
     M.FAMILY_ORDER.indexOf(a.family) - M.FAMILY_ORDER.indexOf(b.family));
   const spiderSVG = M.spiderSVG();
-  const maxStars = M.FAMILY_KEYS.reduce((n, k) => n + M.FAMILIES[k].star, 0);
   /* Actual collected Mimos per player/family, shown as mini figures under each
-     family's duel bar. Physical cards (a legendary is one crowned figure);
-     the neighbouring number/bar remain the weighted trophy score. */
+     family's duel. Physical cards (a legendary is one crowned figure); the
+     accessible aria-label and the hero totals keep the weighted trophy score. */
   const miniMimos = (idx, fam) => M.state.players[idx].collection
     .filter(s => s.kind === 'mimo' && s.family === fam)
     .map(s => `<span class="cmp-mini${s.legendary ? ' legend' : ''}">${M.mimoSVG(fam, !!s.legendary)}</span>`).join('');
@@ -441,11 +440,9 @@ M.endScreenHTML = function () {
   const rows = ordered.map((t, ri) => {
     const f = M.FAMILIES[t.family];
     const name = M.familyName(t.family);
-    const total = t.a + t.b;
     const rowState = t.winner === 0 ? ' p0-won' : t.winner === 1 ? ' p1-won' : ' tied';
     const side = i => `<div class="cmp-side p${i} ${t.winner === i ? 'win' : ''}">
       <span class="cmp-av" aria-hidden="true">${M.state.players[i].avatar}</span>
-      <span class="cmp-n">${i === 0 ? t.a : t.b}</span>
       ${t.winner === i ? '<span class="cmp-cup" aria-hidden="true">🏆</span>' : ''}
     </div>`;
     return `<div class="cmp-row${rowState}${t.stolen ? ' stolen' : ''}" style="--c1:${f.c1};--c2:${f.c2};--soft:${f.soft};--i:${ri}">
@@ -457,9 +454,6 @@ M.endScreenHTML = function () {
       </div>
       <div class="cmp-duel" role="img" aria-label="${M.L.barLabel(M.escapeHtml(name), M.escapeHtml(M.state.players[0].short), t.a, M.escapeHtml(M.state.players[1].short), t.b)}">
         ${side(0)}
-        <span class="cmp-track" aria-hidden="true">
-          ${total ? `<span class="cmp-seg seg-p0" style="flex:${t.a}"></span><span class="cmp-seg seg-p1" style="flex:${t.b}"></span>` : ''}
-        </span>
         ${side(1)}
       </div>
       <div class="cmp-minis" aria-hidden="true">
@@ -520,8 +514,8 @@ M.endScreenHTML = function () {
       const f = M.FAMILIES[t.family];
       return `<span class="fh-cup${t.stolen ? ' stolen' : ''}" style="--c1:${f.c1};--c2:${f.c2};--soft:${f.soft}">${f.icon}${t.stolen ? '<span class="fh-cup-spider" aria-hidden="true">🕷</span>' : ''}</span>`;
     }).join('');
-    const meter = Array.from({ length: maxStars }, (_, si) =>
-      `<span class="fh-star${si < fin.stars[i] ? ' on' : ''}">★</span>`).join('');
+    const meter = Array.from({ length: fin.stars[i] }, () =>
+      '<span class="fh-star">★</span>').join('');
     return `<div class="fh-player p${i} ${fin.winner === i ? 'win' : fin.winner === null ? '' : 'lose'} ${tie ? 'tie' : ''}">
       <span class="fh-av-wrap">
         ${fin.winner === i ? '<span class="fh-crown" aria-hidden="true">🏆</span>' : ''}

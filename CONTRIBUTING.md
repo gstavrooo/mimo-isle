@@ -90,11 +90,16 @@ The game ships in English, German and French (`M.LOCALES` in `js/data.js`).
   turns greyscale). `.cmp-minis` strips render the
   *physical* collected Mimo per player/family (legendary = one crowned
   figure, class `legend`) — the adjacent numbers/bars stay the weighted
-  trophy score, so the two can differ by design. Pre-reader visuals are
-  decorative (`aria-hidden`): the hero shows a fixed 15-star meter and the
-  family cups won (stolen ones greyed with a spider), rows mark winner/loser
-  and add `=` for ties, and a spider summary shows owned-spider pips plus the
+  trophy score, so the two can differ by design. Rows deliberately show no
+  per-family numbers or colour scale: the minis already say how many cards
+  each side has (the duel's `aria-label` keeps both totals for screen
+  readers). Pre-reader visuals are decorative (`aria-hidden`): the hero shows
+  one star per earned star (no empty/grey scale cells) and the family cups
+  won (stolen ones greyed with a spider), rows mark winner/loser and add `=`
+  for ties, and a spider summary shows owned-spider pips plus the
   thief/steal or no-thief event; the readable `.spider-line` stays present.
+  The picker finger animates via an inner `.pf-hand` box so browsers keep the
+  swing even though the outer element carries a drop-shadow filter.
 
 ## Bot difficulty
 

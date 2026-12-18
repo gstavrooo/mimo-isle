@@ -337,9 +337,14 @@ p { margin: 0; }
 .choice-card:not(:disabled):hover .mcard { transform: translateY(-12px) rotate(-2deg); }
 .choice-card:not(:disabled):active .mcard { transform: translateY(3px); }
 .picker-finger {
-  flex: none; align-self: center; margin: 0 4px; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1;
-  transform-origin: 50% 50%; animation: fingerSwing 2.4s ease-in-out infinite;
+  display: inline-block; flex: none; align-self: center; margin: 0 4px; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,.25)); user-select: none;
+}
+/* Animate an inner box: some browsers drop the transform animation when the
+   animated element itself also has a filter. */
+.pf-hand {
+  display: inline-block; transform-origin: 50% 50%;
+  animation: fingerSwing 2.4s ease-in-out infinite;
 }
 .picker-cake { font-size: 2.6rem; text-align: center; line-height: 1; margin-top: 6px; }
 /* First game only: dim everything but the cards and show a bigger finger. */
@@ -393,22 +398,24 @@ p { margin: 0; }
 .fh-av { font-size: 2.4rem; line-height: 1.1; }
 .fh-player.win .fh-av { font-size: 2.8rem; }
 .final-hero.has-winner .fh-player.lose .fh-av { font-size: 2rem; }
-.fh-name { font-weight: 900; font-size: 1rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-name { position: relative; z-index: 1; font-weight: 900; font-size: 1rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .final-hero.has-winner .fh-player.lose .fh-name { color: var(--ink-soft); }
 .fh-stars { font-weight: 900; font-size: 1.5rem; color: #7A5200; }
 .final-hero.has-winner .fh-player.lose .fh-stars { font-size: 1.25rem; color: #54486B; }
 .fh-av-wrap { display: inline-flex; align-items: center; gap: 2px; }
+/* The crown is rotated/translated out of its box, so reserve real space so it
+   can never sit on the player name. */
+.fh-player.win .fh-av-wrap { margin-bottom: 22px; }
 .fh-crown {
   font-size: 3.2rem; line-height: 1;
   transform: rotate(12deg) translateY(8px); filter: drop-shadow(0 3px 4px rgba(90,60,0,.3));
   animation: crownIn .5s cubic-bezier(.2,1.6,.4,1) both, crownBob 2.2s ease-in-out infinite;
   animation-delay: 350ms, 900ms;
 }
-/* One fixed 15-star scale lets pre-readers compare totals without digits. */
-.fh-meter { display: grid; grid-template-columns: repeat(15, 1fr); gap: 1px; width: min(100%, 190px); margin-top: 4px; line-height: 1; }
-.fh-star { font-size: clamp(6px, 1.3vw, 11px); line-height: 1.05; text-align: center; color: rgba(43,35,64,.17); }
-.fh-star.on { color: #C98500; text-shadow: 0 1px 0 rgba(255,255,255,.65); }
-.fh-player.win .fh-star.on { color: #E09B00; }
+/* Only earned stars are rendered: no empty/grey scale cells. */
+.fh-meter { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; width: min(100%, 190px); margin-top: 4px; line-height: 1; }
+.fh-star { font-size: clamp(8px, 1.4vw, 12px); line-height: 1.05; text-align: center; color: #C98500; text-shadow: 0 1px 0 rgba(255,255,255,.65); }
+.fh-player.win .fh-star { color: #E09B00; }
 .fh-cups { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-height: 24px; margin-top: 3px; }
 .fh-cup {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
@@ -437,8 +444,8 @@ p { margin: 0; }
 .cmp-eq { font-size: 1.2em; line-height: 1; font-weight: 900; }
 .cmp-row.stolen .cmp-badge { text-decoration: line-through; }
 .cmp-duel {
-  display: grid; grid-template-columns: auto 1fr auto;
-  align-items: center; gap: 8px; margin-top: 6px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-top: 6px;
 }
 .cmp-side {
   display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px;
@@ -472,10 +479,6 @@ p { margin: 0; }
 .cmp-mini { display: inline-flex; width: 24px; }
 .cmp-mini svg { width: 100%; height: auto; display: block; }
 .cmp-mini.legend { filter: drop-shadow(0 0 2px rgba(242,183,5,.95)); }
-.cmp-track { display: flex; height: 18px; border-radius: 999px; overflow: hidden; background: rgba(43,35,64,.12); }
-.cmp-seg { display: block; min-width: 0; }
-.seg-p0 { background: var(--p0); }
-.seg-p1 { background: var(--p1); }
 .cmp-stolen { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
 .stolen-picture { display: inline-flex; align-items: center; gap: 4px; }
 .stolen-spider { display: inline-flex; width: 24px; flex: none; }

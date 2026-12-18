@@ -377,8 +377,9 @@ test('trophy hero marks the winner and shows readable star meter and family cups
   assert.ok(html.includes('class="fh-player p0 win'));
   assert.ok(html.includes('class="fh-player p1 lose'));
   assert.equal(countOccurrences(html, 'class="fh-meter"'), 2);
-  assert.equal(countOccurrences(html, 'class="fh-star on"'), 10);
-  assert.equal(countOccurrences(html, 'class="fh-star"'), 20);
+  // Only earned stars are rendered (8 + 2), never empty/grey scale cells.
+  assert.equal(countOccurrences(html, 'class="fh-star"'), 10);
+  assert.ok(!html.includes('fh-star on'));
   assert.equal(countOccurrences(html, 'class="fh-cup"'), 3);
   assert.equal(countOccurrences(html, 'class="fh-cup stolen"'), 0);
 });
@@ -404,7 +405,41 @@ test('spider summary shows pips, thief mark, stolen event and stolen row story',
   assert.equal(countOccurrences(html, 'class="stolen-spider"'), 1);
   assert.equal(countOccurrences(html, 'class="fh-cup stolen"'), 1);
   assert.equal(countOccurrences(html, 'class="fh-cup"'), 1);
-  assert.equal(countOccurrences(html, 'class="fh-star on"'), 4);
+  // The human keeps Sun (4); the bot's stolen Moon adds no earned stars.
+  assert.equal(countOccurrences(html, 'class="fh-star"'), 4);
+});
+
+test('family rows keep the minis instead of duplicating counts or a colour scale', () => {
+  const env = makeEnv();
+  const { t } = env;
+  t.newGame('local');
+  t.state.startChoice = false;
+  t.state.players[0].collection = [mimo('sun'), mimo('moon')];
+  t.state.players[1].collection = [mimo('sun')];
+  t.finishGame();
+  const html = appHTML(env);
+  assert.ok(!html.includes('cmp-track'), 'per-family colour scale must be gone');
+  assert.ok(!html.includes('cmp-seg'), 'per-family scale segments must be gone');
+  assert.ok(!html.includes('<span class="cmp-n">'), 'per-family numbers must be gone');
+  // The accessible duel label still spells out both totals.
+  assert.ok(html.includes('aria-label='), 'duel must keep its accessible label');
+});
+
+test('picker finger keeps an animated inner hand', () => {
+  const env = makeEnv();
+  const { t } = env;
+  t.newGame('local');
+  t.state.startChoice = false;
+  t.state.coach = null;
+  t.drawFromPile(0);
+  const html = appHTML(env);
+  assert.ok(html.includes('class="picker-finger"'));
+  assert.ok(html.includes('class="pf-hand"'));
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'styles.css'), 'utf8');
+  assert.ok(/\.pf-hand\s*\{[^}]*animation:\s*fingerSwing/.test(css), 'hand must own the swing animation');
+  assert.ok(css.includes('@keyframes fingerSwing'));
 });
 
 test('spider tie uses equals and no thief/steal visuals; no-trophy thief shows empty cup', () => {
