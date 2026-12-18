@@ -196,6 +196,68 @@ test('empty pile scores -Infinity and is never chosen over a non-empty pile', ()
   assert.deepEqual([t.aiPileScores()[0], t.aiPileScores()[1]], [-Infinity, -Infinity]);
 });
 
+const mimoSide = (family, legendary = false) => ({ kind: 'mimo', family, legendary });
+const spiderSide = () => ({ kind: 'spider' });
+
+test('aiSpiderValue values the real thief-rule star swing, not just spider counts', () => {
+  const { t } = makeEnv();
+  const empty = t.countCollection([]);
+
+  // Bot is ahead 1-0 in spiders (would be thief): giving the opponent a
+  // spider ties the count and avoids losing the bot's Sun trophy.
+  const botTrophy = t.countCollection([mimoSide('sun'), spiderSide()]);
+  const oppTrophy = t.countCollection([mimoSide('shell')]);
+  const tiedNoTrophies = t.aiSpiderValue(empty, empty);
+  const saveOwnTrophy = t.aiSpiderValue(botTrophy, oppTrophy);
+  assert.ok(saveOwnTrophy > tiedNoTrophies,
+    'breaking a spider tie to save a trophy must be worth more than a spider with no trophy at stake');
+  assert.ok(saveOwnTrophy > 3);
+
+  // Tied 0-0 spiders: handing over a spider makes the opponent the thief.
+  const tieWithOppTrophy = t.aiSpiderValue(t.countCollection([mimoSide('sun')]), oppTrophy);
+  assert.ok(tieWithOppTrophy > tiedNoTrophies);
+  assert.ok(tieWithOppTrophy < saveOwnTrophy,
+    'saving the bot\'s own 4-star trophy is worth more than stealing the opponent\'s 2-star one');
+
+  // If the opponent is already the thief, another spider is only a small cushion.
+  const botFamilies = t.countCollection([mimoSide('leaf'), mimoSide('sun')]);
+  const oppShellTrophy = t.countCollection([mimoSide('shell')]);
+  const alreadyOppThief = t.countCollection([mimoSide('shell'), spiderSide()]);
+  const cushion = t.aiSpiderValue(botFamilies, alreadyOppThief);
+  assert.ok(cushion > tiedNoTrophies);
+  assert.ok(cushion < t.aiSpiderValue(botFamilies, oppShellTrophy));
+});
+
+test('aiChooseSide dumps a spider when it avoids a trophy loss; aiPileScores shares the value', () => {
+  const { t } = makeEnv();
+  setupBotTurn(t, [
+    [{ id: 0, sides: [spiderSide(), mimoSide('leaf')] }],
+    [{ id: 1, sides: [mimoSide('leaf'), spiderSide()] }],
+  ]);
+  // Bot (player 1) has a Sun trophy and one spider; opponent has a huge Leaf
+  // lead (so the Leaf side is nearly worthless) and no spiders.
+  t.state.players[1].collection = [mimoSide('sun'), spiderSide()];
+  t.state.players[0].collection = Array.from({ length: 5 }, () => mimoSide('leaf'));
+
+  const mine = t.countCollection(t.state.players[1].collection);
+  const theirs = t.countCollection(t.state.players[0].collection);
+  const spiderValue = t.aiSpiderValue(mine, theirs);
+  const leafValue = t.aiSideValue(mimoSide('leaf'), mine, theirs);
+  assert.ok(spiderValue - leafValue > 1.6 + 1.4,
+    `expected a decisive spider preference, got spider=${spiderValue} leaf=${leafValue}`);
+
+  const scores = t.aiPileScores();
+  assert.equal(scores[0], spiderValue);
+  assert.equal(scores[1], leafValue);
+  assert.equal(t.aiChoosePile(), 0);
+
+  // Same card in hand: even with worst-case noise the bot picks the spider.
+  for (let i = 0; i < 20; i++) {
+    assert.equal(t.aiChooseSide({ id: 0, sides: [mimoSide('leaf'), spiderSide()] }, 1), 1);
+    assert.equal(t.aiChooseSide({ id: 0, sides: [spiderSide(), mimoSide('leaf')] }, 1), 0);
+  }
+});
+
 /* --- vibrate --- */
 
 test('vibrate forwards the pattern and returns true when sound is on', () => {

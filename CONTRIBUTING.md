@@ -94,11 +94,13 @@ The game ships in English, German and French (`M.LOCALES` in `js/data.js`).
 
 ## Bot difficulty
 
-Bot difficulty is **intentionally unchanged**: there is no difficulty setting
-and none should be added. The bot's scoring weights in `js/ai.js` (including
-its small random component, and the pile choice based only on the visible
-side of each pile's top card) are tuned as-is; changing them is a design
-decision, not a drive-by fix.
+There is no difficulty setting and none should be added. `aiChooseSide` and
+`aiPileScores` share the deterministic `aiSideValue` in `js/ai.js`: Mimo
+sides use the tuned family weights, and a spider side is valued by the real
+star swing from the end-of-game thief rule (who would give back which
+currently won trophy). Only `aiChooseSide` adds a small random component;
+pile choice uses only the visible top side (`sides[0]`) of each pile and
+coin-flips when the scores are within 1 point of each other.
 
 ## Local files that are never committed
 

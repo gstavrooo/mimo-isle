@@ -54,45 +54,86 @@ M.maybeAITurn = function () {
 };
 
 /* ---------- AI ---------- */
+const AI_FAMILY_BASE = 0.7;
+const AI_FAMILY_LEAD_BONUS = 0.9;
+const AI_FAMILY_TIE_BONUS = 0.6;
+const AI_RANDOM = 1.6;
+
+const AI_SPIDER_BASE = 0.8;
+const AI_SPIDER_SWING = 1.2;      // star swing when the spider changes who is thief
+const AI_SPIDER_PROGRESS = 0.25;  // closing a spider deficit without tying yet
+const AI_SPIDER_BUFFER = 0.15;    // extra cushion while already making the opponent thief
+const AI_SPIDER_RANDOM = 1.4;
+
+/* The trophy a player gives back if the game ended now: their least valuable
+   family currently won. Zero if they currently win no trophy. */
+M.aiTrophyLoss = function (counts, oppCounts) {
+  let loss = 0;
+  for (const fam of M.FAMILY_KEYS) {
+    if (counts.families[fam] > oppCounts.families[fam]) {
+      const star = M.FAMILIES[fam].star;
+      if (!loss || star < loss) loss = star;
+    }
+  }
+  return loss;
+};
+
+/* Value of handing the opponent one more spider. A spider only matters through
+   the end-of-game thief rule (strictly most spiders gives back one trophy),
+   so value the actual star swing it causes:
+   - tying the spider count when the bot is the thief avoids losing a trophy;
+   - pulling ahead when tied makes the opponent the thief;
+   - when still behind/ahead, closing the gap or adding a cushion is worth less.
+   Giving the opponent a spider never makes the bot worse, so this is never
+   negative; only the opportunity cost (the Mimo side) competes with it. */
+M.aiSpiderValue = function (mine, theirs) {
+  let v = AI_SPIDER_BASE;
+  const diff = mine.spiders - theirs.spiders;
+  const lossMine = M.aiTrophyLoss(mine, theirs);
+  const lossTheirs = M.aiTrophyLoss(theirs, mine);
+  const penalty = (d) => d > 0 ? -lossMine : d < 0 ? lossTheirs : 0;
+  const swing = penalty(diff - 1) - penalty(diff);
+  v += swing * AI_SPIDER_SWING;
+  if (diff >= 2) {
+    v += lossMine * AI_SPIDER_PROGRESS / (diff - 1);
+  } else if (diff <= -1) {
+    v += lossTheirs * AI_SPIDER_BUFFER / (1 - diff);
+  }
+  return v;
+};
+
+M.aiMimoValue = function (side, mine, theirs) {
+  const f = M.FAMILIES[side.family];
+  const weight = side.legendary ? 2 : 1;
+  let v = f.star * AI_FAMILY_BASE * weight;
+  const my = mine.families[side.family];
+  const opp = theirs.families[side.family];
+  if (my + weight > opp) v += f.star * AI_FAMILY_LEAD_BONUS;
+  if (my >= opp) v += AI_FAMILY_TIE_BONUS;
+  return v;
+};
+
+M.aiSideValue = function (side, mine, theirs) {
+  return side.kind === 'spider'
+    ? M.aiSpiderValue(mine, theirs)
+    : M.aiMimoValue(side, mine, theirs);
+};
+
 M.aiChooseSide = function (card, meIdx) {
   const oppIdx = 1 - meIdx;
   const mine = M.countCollection(M.state.players[meIdx].collection);
   const theirs = M.countCollection(M.state.players[oppIdx].collection);
-
-  const SPIDER_BASE = 0.8;
-  const SPIDER_LEAD_BONUS = 1.6;
-  const SPIDER_TRAIL_PENALTY = 0.8;
-  const SPIDER_LATE_GAME_BONUS = 0.8;
-  const SPIDER_RANDOM = 1.4;
-  const FAMILY_BASE = 0.7;
-  const FAMILY_LEAD_BONUS = 0.9;
-  const FAMILY_TIE_BONUS = 0.6;
-  const AI_RANDOM = 1.6;
-
   const scores = card.sides.map(side => {
-    if (side.kind === 'spider') {
-      let v = SPIDER_BASE;
-      if (theirs.spiders >= mine.spiders) v += SPIDER_LEAD_BONUS;
-      if (mine.spiders > theirs.spiders) v -= SPIDER_TRAIL_PENALTY;
-      if (M.state.players[oppIdx].collection.length >= 10) v += SPIDER_LATE_GAME_BONUS;
-      return v + Math.random() * SPIDER_RANDOM;
-    }
-    const f = M.FAMILIES[side.family];
-    const weight = side.legendary ? 2 : 1;
-    let v = f.star * FAMILY_BASE * weight;
-    const my = mine.families[side.family];
-    const opp = theirs.families[side.family];
-    if (my + weight > opp) v += f.star * FAMILY_LEAD_BONUS;
-    if (my >= opp) v += FAMILY_TIE_BONUS;
-    return v + Math.random() * AI_RANDOM;
+    const noise = side.kind === 'spider' ? AI_SPIDER_RANDOM : AI_RANDOM;
+    return M.aiSideValue(side, mine, theirs) + Math.random() * noise;
   });
   return scores[0] >= scores[1] ? 0 : 1;
 };
 
 /* Pile choice uses the same information a human gets: the visible top side of
-   each pile (sides[0]). Scoring mirrors aiChooseSide's Mimo values (no random
-   noise term); aiChoosePile only coin-flips when the piles score within 1
-   point of each other. Bot difficulty is otherwise unchanged. */
+   each pile (sides[0]). Scoring reuses the deterministic side values from
+   aiChooseSide (no random noise term); aiChoosePile only coin-flips when the
+   piles score within 1 point of each other. */
 M.aiPileScores = function () {
   const meIdx = M.state.turn;
   const oppIdx = 1 - meIdx;
@@ -101,21 +142,7 @@ M.aiPileScores = function () {
   return M.state.piles.map(pile => {
     if (!pile.length) return -Infinity;
     const side = pile[pile.length - 1].sides[0];
-    if (side.kind === 'spider') {
-      let v = 0.8;
-      if (theirs.spiders >= mine.spiders) v += 1.6;
-      if (mine.spiders > theirs.spiders) v -= 0.8;
-      if (M.state.players[oppIdx].collection.length >= 10) v += 0.8;
-      return v;
-    }
-    const f = M.FAMILIES[side.family];
-    const weight = side.legendary ? 2 : 1;
-    let v = f.star * 0.7 * weight;
-    const my = mine.families[side.family];
-    const opp = theirs.families[side.family];
-    if (my + weight > opp) v += f.star * 0.9;
-    if (my >= opp) v += 0.6;
-    return v;
+    return M.aiSideValue(side, mine, theirs);
   });
 };
 
